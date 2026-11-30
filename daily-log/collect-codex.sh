@@ -12,7 +12,7 @@
 #     "sessions": [
 #       {
 #         "project": "continova-slides",
-#         "cwd": "/Users/.../continova-slides",
+#         "cwd": "/path/to/continova-slides",
 #         "session_count": 1,
 #         "event_count": 883,
 #         "first_ts": "2026-04-24T15:04:40Z",

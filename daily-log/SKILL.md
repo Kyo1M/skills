@@ -129,7 +129,7 @@ Q. MYTASK-122 の保険加入、決め手は "賠償範囲" と "価格" のど�
 - `collect-codex.sh` — Codex ログ収集（`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`）
 - `collect-linear.sh` — Linear GraphQL 取得
 - `daily-cron.sh` — launchd から呼ばれるオーケストレータ（`claude -p` 経由）
-- `com.daily-log.plist` — launchd インストール用サンプル
+- `com.daily-log.plist` — launchd インストール用サンプル。launchd は `$HOME` を展開しないため、ホームのパスを `__HOME__` にしてある。`sed "s|__HOME__|$HOME|g" com.daily-log.plist > ~/Library/LaunchAgents/com.daily-log.plist` で置き換えて置き、`launchctl load ~/Library/LaunchAgents/com.daily-log.plist` で読み込む
 
 ## 注意事項
 
