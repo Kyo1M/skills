@@ -7,7 +7,7 @@
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>/Users/murakamikyouichi/.claude/skills/daily-log/daily-cron.sh</string>
+        <string>__HOME__/.claude/skills/daily-log/daily-cron.sh</string>
     </array>
     <key>StartCalendarInterval</key>
     <dict>
@@ -17,15 +17,15 @@
         <integer>55</integer>
     </dict>
     <key>StandardOutPath</key>
-    <string>/Users/murakamikyouichi/Daily/.cache/cron.log</string>
+    <string>__HOME__/Daily/.cache/cron.log</string>
     <key>StandardErrorPath</key>
-    <string>/Users/murakamikyouichi/Daily/.cache/cron.log</string>
+    <string>__HOME__/Daily/.cache/cron.log</string>
     <key>EnvironmentVariables</key>
     <dict>
         <key>PATH</key>
-        <string>/Users/murakamikyouichi/.local/bin:/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin:/Applications/cmux.app/Contents/Resources/bin</string>
+        <string>__HOME__/.local/bin:/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin:/Applications/cmux.app/Contents/Resources/bin</string>
         <key>HOME</key>
-        <string>/Users/murakamikyouichi</string>
+        <string>__HOME__</string>
     </dict>
 </dict>
 </plist>

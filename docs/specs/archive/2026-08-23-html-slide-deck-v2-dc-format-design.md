@@ -1,6 +1,7 @@
 # html-slide-deck v2 — 事業用スライド DS（C案 Editorial）への載せ替えと `.dc.html` 出力 設計書
 
 - 日付: 2026-08-23
+- ステータス: 実装済み。D2・ファイル構成の `references/legacy/continova-v1/` はその後削除した（旧版は git の履歴にある）
 - 対象: `~/Developer/Skills/html-slide-deck`（その場で v2 化）、周辺 skill（deck-outline / deck-critique）、利用リポジトリの規約（利用リポジトリ（クライアント案件の context） の AGENTS.md / lint）、Claude Design プロジェクトの CLAUDE.md
 - 経緯: brainstorming（2026-08-23）。Claude Design で育てた「事業用スライド デザインシステム」（export: `~/Downloads/事業用スライドテンプレート作成/`）を正本にして、HTML 作成を Claude Code 側に戻す。pptx 化は Claude Design に持ち込む
 
