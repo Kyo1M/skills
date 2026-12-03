@@ -9,7 +9,7 @@
 - コメント：ページ・付いている図形（表ならセルの行頭）・コメントの文字・返信を出す
 - 直接の書き直し（--base を渡したとき）：渡した版と図形の ID で突き合わせ、
   文言が変わった図形・位置か大きさが変わった図形・足された図形・外された図形を出す。
-  ページの数が同じときだけ比べる（ページを足し引きされたときは、その旨を出して止める）
+  ページを足し引きされたときは、中身の近さでページを対応付けてから比べ、足されたページ・外されたページを出す
 
 文字の大きさ・色・太字の変更は見ない（文言と配置だけ）。読むだけで、ファイルは書き換えない。
 """
@@ -112,16 +112,46 @@ def comments(prs):
     return out
 
 
+def page_key(s):
+    """ページの中身の手がかり（図形の ID と文言の組）"""
+    return {(sh.shape_id, shape_text(sh)) for sh in walk(s.shapes) if sh.name not in SKIP_NAMES}
+
+
+def match_pages(a, b):
+    """返った版の各ページに、渡した版のいちばん近いページを当てる（似ていなければ None＝足されたページ）"""
+    ka, kb = [page_key(s) for s in a], [page_key(s) for s in b]
+    pairs = sorted(((len(x & y) / max(1, len(x | y)), j, i) for j, y in enumerate(kb) for i, x in enumerate(ka)),
+                   reverse=True)
+    m, used = {}, set()
+    for sim, j, i in pairs:
+        if sim >= 0.2 and j not in m and i not in used:
+            m[j] = i
+            used.add(i)
+    return [m.get(j) for j in range(len(b))]
+
+
 def edits(base, got):
     a, b = list(base.slides), list(got.slides)
-    if len(a) != len(b):
-        return [f"ページの数が異なる（渡した版 {len(a)} 枚、返った版 {len(b)} 枚）。ページの足し引きがあるので、"
-                "ページの対応を取ってから見直す"]
     out = []
-    for i, (x, y) in enumerate(zip(a, b), 1):
+    if len(a) == len(b):
+        idx = list(range(len(b)))
+    else:
+        idx = match_pages(a, b)
+        moved = [f"p{j + 1}←渡した版 p{i + 1}" for j, i in enumerate(idx) if i is not None and i != j]
+        out.append(f"ページの数が異なる（渡した版 {len(a)} 枚、返った版 {len(b)} 枚）。中身の近さでページを対応付けた："
+                   + ("、".join(moved) or "並びは同じ"))
+        for j, i in enumerate(idx):
+            if i is None:
+                out.append(f"p{j + 1}「{title_of(b[j])}」 足されたページ（図形 {len(b[j].shapes)} 個）")
+        for i in sorted(set(range(len(a))) - {i for i in idx if i is not None}):
+            out.append(f"渡した版 p{i + 1}「{title_of(a[i])}」 外されたページ")
+    for j, i in enumerate(idx, 1):
+        if i is None:
+            continue
+        x, y = a[i], b[j - 1]
         dx = {sh.shape_id: sh for sh in walk(x.shapes) if sh.name not in SKIP_NAMES}
         dy = {sh.shape_id: sh for sh in walk(y.shapes) if sh.name not in SKIP_NAMES}
-        head = f"p{i}「{title_of(y)}」"
+        head = f"p{j}「{title_of(y)}」" + (f"（渡した版 p{i + 1}）" if i + 1 != j else "")
         for k in sorted(set(dx) - set(dy)):
             out.append(f"{head} 外された：{dx[k].name} {shape_text(dx[k])[:60]!r}")
         for k in sorted(set(dy) - set(dx)):

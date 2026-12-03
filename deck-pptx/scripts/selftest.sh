@@ -74,6 +74,18 @@ sh.text_frame.paragraphs[0].runs[0].text = "依頼者が直した文言"
 prs.save(sys.argv[2])
 PY
 run ../scripts/review_edits.py "$tmp/edited.pptx" --base "$tmp/revised.pptx" | grep -q "文言が変わった" || ng "直接の書き直しの確認（1か所）"
+# ページを1枚外して返されても、残りのページを対応付けて比べる（外したページを出し、変えていないページは差にしない）
+uv run -q --with python-pptx python - "$tmp/revised.pptx" "$tmp/dropped.pptx" <<'PY' || ng "ページを外した版の用意"
+import sys
+from pptx import Presentation
+prs = Presentation(sys.argv[1])
+ids = prs.slides._sldIdLst
+ids.remove(list(ids)[1])
+prs.save(sys.argv[2])
+PY
+run ../scripts/review_edits.py "$tmp/dropped.pptx" --base "$tmp/revised.pptx" > "$tmp/dropped.txt"
+grep -q "渡した版 p2「.*」 外されたページ" "$tmp/dropped.txt" && ! grep -q "文言が変わった" "$tmp/dropped.txt" \
+  || { cat "$tmp/dropped.txt"; ng "直接の書き直しの確認（ページを外した版）"; }
 ok "返ってきた版のコメントと直接の書き直しの一覧"
 
 # 3a. 文節の途中の折り返しの確認が動く（見つかった件数は問わない。止まらないこと）
