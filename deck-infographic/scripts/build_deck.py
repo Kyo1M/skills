@@ -10,7 +10,7 @@
 
 案のページは元のページを複製し、タイトル・リード・罫線・フッターを pptx の文字のまま残す。
 本文（上端が --body-top〜--body-bottom にある図形）を外し、本文の範囲に図の PNG を貼る。
-フッターのページ番号の枠（--footer-name）は「元p.N 差し替え候補」にする（N は元の pptx でのページの並び順。
+フッターのページ番号の枠（--footer-name）は「前のページの差し替え候補」にする（--label で変えられる。{page} は元の pptx でのページの並び順。
 1 始まり。案を足し済みの pptx にもう一度かけるときは、その pptx での並び順で数える）。
 複製にはコメント・ノート・アニメーションを持ち込まない。元のページのパーツは書き換えない
 （最後に、変えたのが一覧のパーツだけであることを確かめる）。
@@ -483,7 +483,8 @@ def main():
     ap.add_argument("--figures", help="NN-<内容>.png のフォルダ（inputs/<版>）")
     ap.add_argument("--meta", help="figNN_<内容>.json のフォルダ（source/<版>）")
     ap.add_argument("--tag", default="fig", help="足すパーツの名前に入れる印（版の名前など。英数字）")
-    ap.add_argument("--label", default="元p.{page} 差し替え候補", help="フッターのページ番号の枠に入れる文字")
+    ap.add_argument("--label", default="前のページの差し替え候補",
+                    help="フッターのページ番号の枠に入れる文字（{page} で元の pptx での並び順を入れられる）")
     ap.add_argument("--report", help="組み立ての記録 JSON（既定は --meta の build-report.json）")
     ap.add_argument("--body-top", type=float, default=240, help="外す本文の図形の上端の下限（px）")
     ap.add_argument("--body-bottom", type=float, default=990, help="外す本文の図形の上端の上限（px。フッターより上）")
