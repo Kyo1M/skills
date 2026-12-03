@@ -63,6 +63,19 @@ run ../scripts/check_text.py --against "$tmp/unbranded.pptx" --changes "$tmp/cha
 run ../scripts/check_package.py "$tmp/revised.pptx" >/dev/null || ng "版上げのパッケージ"
 ok "版上げ: 差し替えた所だけが変わった"
 
+# 3c. 返ってきた版のコメントと直接の書き直しを拾う（渡した版と同じなら「なし」、文言を1か所変えると拾う）
+run ../scripts/review_edits.py "$tmp/revised.pptx" --base "$tmp/revised.pptx" | grep -q "^- なし" || ng "直接の書き直しの確認（同じ版）"
+uv run -q --with python-pptx python - "$tmp/revised.pptx" "$tmp/edited.pptx" <<'PY' || ng "直接の書き直しの用意"
+import sys
+from pptx import Presentation
+prs = Presentation(sys.argv[1])
+sh = next(sh for s in prs.slides for sh in s.shapes if sh.has_text_frame and sh.text_frame.text.strip() and sh.name != "SlideNumber")
+sh.text_frame.paragraphs[0].runs[0].text = "依頼者が直した文言"
+prs.save(sys.argv[2])
+PY
+run ../scripts/review_edits.py "$tmp/edited.pptx" --base "$tmp/revised.pptx" | grep -q "文言が変わった" || ng "直接の書き直しの確認（1か所）"
+ok "返ってきた版のコメントと直接の書き直しの一覧"
+
 # 3a. 文節の途中の折り返しの確認が動く（見つかった件数は問わない。止まらないこと）
 rc=0; run ../scripts/check_breaks.py "$tmp/unbranded.pptx" > "$tmp/breaks.txt" 2>&1 || rc=$?
 [ "$rc" -le 1 ] && tail -1 "$tmp/breaks.txt" | grep -qE '^(OK|[0-9]+ 件)$' || { cat "$tmp/breaks.txt"; ng "折り返しの確認"; }
