@@ -30,7 +30,7 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 
 ## 定期点検
 
-月初に `scripts/link-skills.sh --check` を 1 回走らせ、壊れたリンク・未配置・同名の別実体（claude.ai から同期された同名 skill を含む）・管理表との食い違いをゼロにする。
+月初に `scripts/link-skills.sh --check` を 1 回走らせ、壊れたリンク・未配置・同名の別実体（claude.ai から同期された同名 skill を含む）・管理表との食い違いをゼロにする。置き場の側も見て、Skills の外を指すリンク（`outside`）・実体ディレクトリ（`realdir`）・管理表にも下の「第三者製」の表にも無い名前（`unlisted`）を報告するので、worktree の skill を試しているあいだは `ALLOW_EXTERNAL_SKILLS="<名前>,<名前>" scripts/link-skills.sh --check` と名前を指定して走らせる（指定した名前は `warn` にとどめる。素の `--check` では失敗するので、試用の後の張り替え忘れに気づける）。
 
 `table-definition`・`metric-definition` の既定の型（`references/*-schema.md`）は、[project-context-template](https://github.com/Kyo1M/project-context-template) の `docs/guide/data-definition-guide.md` 2・3 章の写し。型はテンプレートのガイドを先に直してから写し、`scripts/check-schema-copies.sh` で一致を確かめる。
 

@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Skills 直下のスキルを ~/.claude/skills と ~/.agents/skills に symlink で配る。
 #   link-skills.sh          symlink を張る（既存の実体は上書きせず skip として報告）
-#   link-skills.sh --check  壊れた symlink / 未配置 / 同名の別実体 / README 管理表との食い違いを報告し、あれば exit 1
+#   link-skills.sh --check  壊れた symlink / 未配置 / 同名の別実体 / README 管理表との食い違い / 置き場の側の
+#                           Skills の外を指すリンク（outside）・実体ディレクトリ（realdir）・どこにも記されていない名前（unlisted）を報告し、あれば exit 1
 #                           同名の別実体には claude.ai から同期された skill（~/.claude/skills/synced/<bucket>/<name>）も含める
+#                           管理外の skill は README の「第三者製」の表の 1 列目から読む
 # 置き場は環境変数で差し替え可: SKILLS_DIR CLAUDE_SKILLS_DIR AGENTS_SKILLS_DIR CODEX_SKILLS_DIR REPO_DIR
+# 試用中に worktree などを指すリンクは、ALLOW_EXTERNAL_SKILLS="name1,name2" で名前を指定したものだけ warn にとどめる
+#   （リンク先に SKILL.md が無いもの・実体ディレクトリは許可しない）
 set -euo pipefail
 
 SKILLS_DIR="${SKILLS_DIR:-$HOME/Developer/Skills}"
@@ -12,8 +16,40 @@ AGENTS_SKILLS_DIR="${AGENTS_SKILLS_DIR:-$HOME/.agents/skills}"
 CODEX_SKILLS_DIR="${CODEX_SKILLS_DIR:-$HOME/.codex/skills}"
 REPO_DIR="${REPO_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 NON_SKILL_DIRS="archive docs scripts node_modules"
+ALLOW_EXTERNAL_SKILLS="${ALLOW_EXTERNAL_SKILLS:-}"
 
 realpath_py() { python3 -c 'import os,sys;print(os.path.realpath(sys.argv[1]))' "$1"; }
+
+# 空白区切り・カンマ区切りの一覧に名前があるか
+in_list() {
+  local item
+  for item in ${2//,/ }; do [ "$item" = "$1" ] && return 0; done
+  return 1
+}
+
+# README の「第三者製」の表の 1 列目から管理外の skill の名前を読む（「orca-cli, orchestration」のような 1 行に複数の名前も分ける）
+list_unmanaged() {
+  local readme="$SKILLS_DIR/README.md"
+  [ -f "$readme" ] || return 0
+  python3 - "$readme" <<'PY2'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r"^## 第三者製[^\n]*\n(.*?)(?=^## |\Z)", text, flags=re.M | re.S)
+if not m:
+    sys.exit(0)
+for line in m.group(1).splitlines():
+    line = line.strip()
+    if not line.startswith("|"):
+        continue
+    first = line.strip("|").split("|")[0].strip()
+    if first in ("", "skill") or set(first) <= set("-: "):
+        continue
+    for raw in first.split(","):
+        name = re.sub(r"^\[([^\]]+)\]\([^)]*\)$", r"\1", raw.strip()).strip("` ")
+        if name:
+            print(name)
+PY2
+}
 
 list_skills() {
   local d name
@@ -48,7 +84,9 @@ do_link() {
 }
 
 do_check() {
-  local findings=0 target l name src dst readme
+  local findings=0 target l name src dst readme real managed unmanaged
+  managed="$(list_skills)"
+  unmanaged="$(list_unmanaged)"
   # 1. 壊れた symlink
   for target in "$CLAUDE_SKILLS_DIR" "$AGENTS_SKILLS_DIR" "$CODEX_SKILLS_DIR" "$REPO_DIR/.claude/skills" "$REPO_DIR/.agents/skills" "$REPO_DIR/.codex/skills"; do
     [ -d "$target" ] || continue
@@ -56,11 +94,11 @@ do_check() {
       [ -L "$l" ] && [ ! -e "$l" ] && { echo "broken   $l -> $(readlink "$l")"; findings=$((findings+1)); }
     done
   done
-  # 2. Skills のスキルが両置き場に無い
+  # 2. Skills のスキルが両置き場に無い（別の先を指すリンクや実体は 5 で報告する）
   for target in "$CLAUDE_SKILLS_DIR" "$AGENTS_SKILLS_DIR"; do
-    for name in $(list_skills); do
-      dst="$target/$name"; src="$SKILLS_DIR/$name"
-      if [ ! -L "$dst" ] || [ "$(realpath_py "$dst")" != "$(realpath_py "$src")" ]; then
+    for name in $managed; do
+      dst="$target/$name"
+      if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
         echo "missing  ${dst}（$name を $target に配置していない）"; findings=$((findings+1))
       fi
     done
@@ -95,6 +133,36 @@ do_check() {
       [ -f "$SKILLS_DIR/$name/SKILL.md" ] || { echo "readme   管理表の $name に対応するディレクトリが無い"; findings=$((findings+1)); }
     done
   fi
+  # 5. 置き場の側から見る: Skills の外を指すリンク・実体ディレクトリ・どこにも記されていない名前（1 エントリ 1 件）
+  for target in "$CLAUDE_SKILLS_DIR" "$AGENTS_SKILLS_DIR"; do
+    [ -d "$target" ] || continue
+    for l in "$target"/*; do
+      [ -e "$l" ] || [ -L "$l" ] || continue
+      name="$(basename "$l")"; [ "${name#.}" = "$name" ] || continue
+      # claude.ai の同期先は 3 で中身を見ている
+      [ "$target" = "$CLAUDE_SKILLS_DIR" ] && [ "$name" = "synced" ] && continue
+      # 壊れた symlink は 1 で報告済み
+      [ -L "$l" ] && [ ! -e "$l" ] && continue
+      in_list "$name" "$unmanaged" && continue
+      if [ -L "$l" ]; then
+        real="$(realpath_py "$l")"
+        if in_list "$name" "$managed" && [ "$real" = "$(realpath_py "$SKILLS_DIR/$name")" ]; then
+          continue
+        fi
+        if in_list "$name" "$ALLOW_EXTERNAL_SKILLS" && [ -f "$real/SKILL.md" ]; then
+          echo "warn     $l -> ${real}（Skills の外を指す。ALLOW_EXTERNAL_SKILLS で許可中。試用が済んだら link-skills.sh で張り替える）"
+        elif in_list "$name" "$managed"; then
+          echo "outside  $l -> ${real}（正本 $SKILLS_DIR/${name} の外を指している）"; findings=$((findings+1))
+        else
+          echo "unlisted $l -> ${real}（Skills にも README の第三者製にも無い）"; findings=$((findings+1))
+        fi
+      elif in_list "$name" "$managed"; then
+        echo "realdir  ${l}（実体ディレクトリ。symlink に置き換える）"; findings=$((findings+1))
+      else
+        echo "unlisted ${l}（Skills にも README の第三者製にも無い実体）"; findings=$((findings+1))
+      fi
+    done
+  done
   if [ "$findings" -eq 0 ]; then echo "check: 問題なし"; return 0; fi
   echo "check: $findings 件"; return 1
 }
