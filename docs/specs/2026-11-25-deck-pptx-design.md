@@ -24,23 +24,23 @@
 | 編集できるグラフ | 新しいグラフは PNG で貼る | 依頼者が確認済み |
 | インフォグラフィック案の文字 | 図の中の文字を pptx のテキストボックスにし、PowerPoint で直せるようにする（10 章） | pptx の上で修正・レビューすることが多い |
 | 依存の入れ方 | 各スクリプトと資料ごとの `build.py` の先頭に依存を書き、`uv run` で動かす | 別の Mac で仮想環境を作る手順が要らない |
-| 正式版にする条件 | 次回の定例資料を、既存のやり方と `deck-pptx` の 2 通りで作って比較し、同等以上と確かめてからマージする（9 章） | 今の資料の品質を下げない |
+| 正式版にする条件 | 実際の定例資料を `deck-pptx` で作り、9 章の点検を満たすことを確かめてからマージする（9 章） | 今の資料の品質を下げない |
 | 設計書の置き場 | `docs/specs/` | このリポジトリの既存の設計書に合わせる |
 
 ## 2. 全体の流れ
 
 ```
-deck-outline ─→ deck-critique ─→ deck-pptx ─→ deck-infographic
- 構成 md         構成 md の批評     pptx          図の案を足した版
+deck-outline ─→ deck-critique ─→ deck-pptx ─→ deck-infographic（任意）
+ 構成 md         構成 md の批評     pptx          図の案を足した版（頼まれたとき）
 ```
 
 | skill | 役割 | 今回の変更 |
 |---|---|---|
-| deck-outline | 構成 md | Phase 6 の「pptx を直接作る」の確かめ方 4 行を `deck-pptx` への参照に置き換える。4 工程の流れの表を置く |
-| deck-critique | 批評 | なし |
+| deck-outline | 構成 md | Phase 6 の「pptx を直接作る」の確かめ方 4 行を `deck-pptx` への参照に置き換える。4 工程の流れの表を置く。description と引き渡し先の記述に `deck-pptx` を足し、構成 md が無い新規の依頼の入口にする |
+| deck-critique | 批評 | 完成した pptx（`slide_text.py` の文言と `pptx_to_png.sh` の画像）も批評の入力にする。構成 md で批評した資料でも、pptx ができたらすべての検査を行う |
 | deck-pptx（新規） | 構成 md → pptx、既存 pptx の版上げ（文言・表・図の差し替え） | 新規 |
 | deck-infographic | 完成した pptx に図の案を足す | pptx を画像にする手順（手順 4 の 3）、文言の書き出し、パッケージの確認を `deck-pptx` のスクリプトへの参照にする。図を描くスクリプトを `uv run` で動く形にする。図の中の文字を pptx のテキストボックスにする（10 章） |
-| html-slide-deck | HTML の経路 | なし。面の使い方の正本（`references/design-system.md`）は今のまま、`deck-pptx` から参照する |
+| html-slide-deck | HTML の経路 | description を、構成 md があり `.dc.html` で組む依頼に絞る。面の使い方の正本（`references/design-system.md`）は今のまま、`deck-pptx` から参照する |
 
 deck-infographic は今、claude.ai から同期された pptx skill の `slide_text.py`・`validate.py` を呼んでいる。別の Mac にはこの同期が無いことがあるので、同じ役割のスクリプトを `deck-pptx/scripts/` に持つ。
 
@@ -218,7 +218,7 @@ deck-pptx/
 4. **代表の 3〜4 枚を先に組む。** 題・リード文・フッターの位置、余白、強調色の量を画像で確かめてから全ページに広げる
 5. **全ページを組む。** `example-build.py` を作業フォルダに写して `build.py` を書く。文言は構成 md から読み、スクリプトに書き写さない。箇条書きは 1 つのテキストボックス、帯・カードは 1 つの塗り矩形にし、ページ全体を 1 枚の画像で貼らない
 6. **確かめる。** `pptx_to_png.sh` で全ページを画像にし、`check_text.py` と `check_package.py` を通す。画像で見る点は、型どおりか、はみ出し・重なり、1〜2 文字だけの折り返し・語の途中の折り返し、行頭の空白、同じ役割のページの位置のそろい。3 回で収まらなければ残る差を添えて依頼者に聞く
-7. **渡す。** 残る差を並べ、PowerPoint か Keynote で見てもらう（LibreOffice の描画は PowerPoint と完全には一致しない）。置き場と名前はリポジトリの規約に従い、無ければ構成 md と同じフォルダに `<日付>_<題>_v1.pptx`
+7. **渡す。** 残る差を並べ、PowerPoint か Keynote で見てもらう（LibreOffice の描画は PowerPoint と完全には一致しない）。置き場と名前はリポジトリの規約に従い、無ければ構成 md と同じフォルダに `<日付>_<題>_v1.pptx`。図にしたほうが伝わるページ（流れ・関係・内訳・構想。目安は 2〜4 枚）があれば、候補のページと理由を添えて `deck-infographic` で図の案を足せることを提案する。図の案は頼まれたときだけ作る（skill を分けた理由のとおり、図の案は完成した pptx に後からかける別の工程にする）
 
 ### 6.2 版を上げる
 
@@ -283,7 +283,7 @@ deck-pptx/
 
 実装が一通りできたら、Claude のサブエージェントと Codex のレビューを並行で 1 回かける。
 
-### 8.1 試用で足した確かめと部品（11/20 の回の組み直しから）
+### 8.4 試用で足した確かめと部品（11/20 の回の組み直しから）
 
 - `check_breaks.py`：LibreOffice で PDF にし、行の切れ目が文節（BudouX）の境目にあるか、最後の行が 2 字以下でないかを見る
 - 狭い枠（幅 640px 未満）の文字は、部品が文節の区切りで改行してから置く（`phrase_wrap`）。リード文など広い枠は PowerPoint の折り返しに任せ、`check_breaks.py` で見つけて文言を直す

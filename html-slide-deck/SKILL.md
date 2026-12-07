@@ -1,6 +1,6 @@
 ---
 name: html-slide-deck
-description: ビジネス・コンサル向けの定例・提案・議論・報告用スライドを「事業用スライド デザインシステム（白地・明朝タイトル・Klein Blue シグナル、1920×1080）」で `.dc.html`（deck-stage 形式・Claude Design 互換）として作成するスキル。「スライドを作りたい」「資料化したい」「定例・部会の資料を」「構成 md を HTML 化して」「提案資料を」「議論用の資料を」などのリクエスト時に使用。deck-outline の構成 md を入力に、型を選び、型と構造で受け止め、構成 md の中身を落とさずに実装し、機械チェックとセルフレビューを通して出力する。pptx 化は生成した `.dc.html` を Claude Design に持ち込んで行う。
+description: 構成 md（deck-outline の成果物）を入力に、ビジネス・コンサル向けの定例・提案・議論・報告用スライドを「事業用スライド デザインシステム（白地・明朝タイトル・Klein Blue シグナル、1920×1080）」で `.dc.html`（deck-stage 形式・Claude Design 互換）として作成するスキル。「構成 md を HTML 化して」「`.dc.html` で組んで」「Claude Design に持ち込む HTML スライドを作って」「/html-slide-deck」等の、構成 md があり HTML（`.dc.html`）で組むことを求められたときに使用。型を選び、型と構造で受け止め、構成 md の中身を落とさずに実装し、機械チェックとセルフレビューを通して出力する。pptx 化は生成した `.dc.html` を Claude Design に持ち込んで行う。構成 md がまだ無い新規の資料作成の依頼（「スライドを作りたい」「提案資料を」「定例・部会の資料を」等）では起動せず先に deck-outline を使い、構成 md から PowerPoint で直せる pptx を組むときは deck-pptx を使う。
 ---
 
 # HTML Slide Deck（v2・事業用スライド DS）
