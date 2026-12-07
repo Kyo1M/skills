@@ -10,9 +10,12 @@ description: 資料(構成 md、完成 pptx、または完成 HTML スライド)
 ## 実行方法
 
 - **メイン会話で資料を作った直後なら、Claude のサブエージェントと Codex で並行に批評する**。Agent ツールで批評用のサブエージェントと `codex:codex-rescue`(批評だけを依頼し、修正させない)を同時に起動し、両方に同じ材料を渡す: 本スキルのパス(`~/Developer/Skills/deck-critique/SKILL.md`)、資料ファイル、元素材、会話で決めたことの一覧(下の「入力」)。作成時の経緯・判断理由は渡さない(作った側の判断を追認させないため)。
-- 資料本体が pptx のときは、批評を起動する前に一時フォルダへ全ページの文言(`uv run ~/Developer/Skills/deck-pptx/scripts/slide_text.py <pptx>`)と全ページの画像(`~/Developer/Skills/deck-pptx/scripts/pptx_to_png.sh <pptx> <一時フォルダ>`)を書き出し、そのパスを両方に渡す(サブエージェントと Codex が同じ文言・同じ画像を見るため)。`check_breaks.py` の結果と、構成 md から組んだ初稿なら `check_text.py` の結果も添える。
+- 資料本体が pptx のときは、サブエージェントと Codex が同じ文言・同じ画像を見られるよう、批評を起動する前に次を一時フォルダに書き出し、そのパスを両方に渡す:
+  - 全ページの文言: `uv run ~/Developer/Skills/deck-pptx/scripts/slide_text.py <pptx>`
+  - 全ページの画像: `~/Developer/Skills/deck-pptx/scripts/pptx_to_png.sh <pptx> <一時フォルダ>`
+  - `check_breaks.py` の結果と、構成 md から組んだ初稿なら `check_text.py` の結果
 - 構成 md の段階で批評した資料でも、pptx・HTML ができたら 1〜6 のすべての検査を行う(実装で文言・ページの割り振り・見た目が変わるため)。
-- メインは 2 つの結果を突き合わせ、指摘を資料と照らして確かめてから 1 つの指摘リストにまとめる。両方が挙げた指摘を優先し、各指摘にどちらから出たかを添える。批評は仕上げに 1 回だけ行う。
+- メインは 2 つの結果を突き合わせ、指摘を資料と照らして確かめてから 1 つの指摘リストにまとめる。両方が挙げた指摘を優先し、各指摘にどちらから出たかを添える。批評は、構成 md と完成した pptx・HTML の段階ごとに、仕上げに 1 回だけ行う。
 - サブエージェントや Codex が使えない環境、またはユーザーから直接レビューを頼まれて作成の会話が無いときは、そのまま本スキルの検査手順を実行する(それでも工程を分ける価値はある)。
 
 ## 入力
@@ -100,7 +103,7 @@ description: 資料(構成 md、完成 pptx、または完成 HTML スライド)
 
 - 資料単体で理解できるか。社内の略称・前提を説明なしに使っていないか。
 - TBD・プレースホルダ・空欄が残っていないか。
-- (完成 pptx / 完成 HTML の場合)発表者ノート・コメント(HTML の `data-speaker-notes`、pptx のノートとコメント)、内情(守りの理屈・社内事情)、複製元のページの文言の残り、撮影前の仮の枠が残っていないか。pptx をクライアントに渡す前提で見る。
+- (完成 pptx / 完成 HTML の場合)発表者ノート・コメント(HTML の `data-speaker-notes`、pptx のノートとコメント)、内情(守りの理屈・社内事情)、複製元のページの文言の残り、撮影前の仮の枠、赤字の「（TODO: …）」が残っていないか。pptx をクライアントに渡す前提で見る。
 - 当てる原則:
   - 8 ドキュメントは単体で完結させる
   - 34 略語は初出で正式名と中身を注に
@@ -157,5 +160,5 @@ description: 資料(構成 md、完成 pptx、または完成 HTML スライド)
 
 ## 他スキルとの関係
 
-- `deck-outline`(構成設計)→ **本スキル(構成 md の批評)** → `deck-pptx`(pptx)または `html-slide-deck` → Claude Design(HTML)→ **本スキル(実装後の批評)** の順で使うのが基本線。構成段階(md)と実装後(pptx / HTML)のどちらにもかけられる。
+- `deck-outline`(構成設計)→ **本スキル(構成 md の批評)** → `deck-pptx`(pptx)または `html-slide-deck`(`.dc.html`。pptx には Claude Design で変換)→ **本スキル(実装後の批評)** の順で使うのが基本線。構成段階(md)と実装後(pptx / HTML)のどちらにもかけられる。
 - 批評の観点の正本は `deck-outline/references/writing-principles.md`(要約は `principles-digest.md`)。原則が更新されたら本スキルの検査は自動的にそれに従う(原則をコピーせず参照する)。

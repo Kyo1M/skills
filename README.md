@@ -84,7 +84,7 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 
 ```
 (論点が固まっていなければ) grill-me → deck-outline（構成 md） → deck-critique（構成 md の批評） → deck-pptx（PowerPoint で直せる pptx。できた pptx も deck-critique で批評できる）
-完成した pptx を図で分かりやすくしたいとき（頼まれたとき） → deck-infographic（元のページの直後に、本文を図にした案のページを足した新しい版。図の中の文字も PowerPoint で直せる）
+完成した pptx を図で分かりやすくしたいと頼まれたとき → deck-infographic（元のページの直後に、本文を図にした案のページを足した新しい版。図の中の文字も PowerPoint で直せる）
 Claude Design を使うときの別の経路: deck-outline → deck-critique → html-slide-deck（`.dc.html` にして Claude Design で pptx 化。`.dc.html` も deck-critique で批評できる）
 ```
 
