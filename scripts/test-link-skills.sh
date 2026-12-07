@@ -4,7 +4,9 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
 # macOS の mktemp -d は /var/... を返すが /var は /private/var への symlink なので、
 # realpath との比較が食い違う。物理パスに正規化してから使う。
-T="$(cd "$(mktemp -d)" && pwd -P)"
+T0="$(mktemp -d)"
+[ -n "$T0" ] && [ -d "$T0" ] || { echo "NG: 一時フォルダを作れない"; exit 1; }
+T="$(cd "$T0" && pwd -P)"
 trap 'rm -rf "$T"' EXIT
 export SKILLS_DIR="$T/Skills" CLAUDE_SKILLS_DIR="$T/claude" AGENTS_SKILLS_DIR="$T/agents" CODEX_SKILLS_DIR="$T/codex" REPO_DIR="$T/repo"
 mkdir -p "$SKILLS_DIR"/{alpha,beta,docs,scripts,archive/old} "$CODEX_SKILLS_DIR/.system" "$REPO_DIR/.agents/skills/gamma" "$REPO_DIR/.claude/skills"
@@ -88,6 +90,15 @@ echo "$out" | grep -q "outside.*agents/alpha -> $T/wt/alpha" || fail "outside �
 echo "$out" | grep -q 'missing' && fail "outside に missing を重ねた: $out"
 echo "$out" | grep -q 'check: 2 件' || fail "outside の件数: $out"
 
+# 5b. 片方の置き場だけ worktree を指す → outside の 1 件だけ（duplicate を重ねない）。許可すれば exit 0
+reset
+ln -sfn "$T/wt/alpha" "$CLAUDE_SKILLS_DIR/alpha"
+out="$("$HERE/link-skills.sh" --check 2>&1)" && fail "片方だけの outside で --check が 0"
+echo "$out" | grep -q 'outside.*claude/alpha' || fail "片方だけの outside 未検出: $out"
+echo "$out" | grep -q 'duplicate' && fail "片方だけの outside に duplicate を重ねた: $out"
+echo "$out" | grep -q 'check: 1 件' || fail "片方だけの outside の件数: $out"
+ALLOW_EXTERNAL_SKILLS="alpha" "$HERE/link-skills.sh" --check >/dev/null || fail "片方だけの許可したリンクで --check が非 0"
+
 # 6. Skills に無い名前のリンク（マージ前の新しい skill を worktree から試すとき）→ unlisted
 reset
 ln -s "$T/wt/newbie" "$AGENTS_SKILLS_DIR/newbie"
@@ -119,6 +130,7 @@ rm "$CLAUDE_SKILLS_DIR/beta"; mkdir "$CLAUDE_SKILLS_DIR/beta"; echo y > "$CLAUDE
 out="$(ALLOW_EXTERNAL_SKILLS="beta" "$HERE/link-skills.sh" --check 2>&1)" && fail "実体ディレクトリで --check が 0"
 echo "$out" | grep -q 'realdir.*claude/beta' || fail "realdir 未検出: $out"
 echo "$out" | grep -q 'missing' && fail "realdir に missing を重ねた: $out"
+echo "$out" | grep -q 'check: 1 件' || fail "realdir の件数: $out"
 
 # 10. Skills にも第三者製にも無い実体ディレクトリ → unlisted
 reset
@@ -130,6 +142,8 @@ echo "$out" | grep -q 'unlisted.*agents/unknown-tool' || fail "記されてい�
 reset
 mkdir -p "$CLAUDE_SKILLS_DIR/gog" "$AGENTS_SKILLS_DIR/orca-cli" "$AGENTS_SKILLS_DIR/orchestration" "$CLAUDE_SKILLS_DIR/.trash"
 ln -s ../agents/orca-cli "$CLAUDE_SKILLS_DIR/orca-cli"
+ln -sfn ../Skills/alpha "$CLAUDE_SKILLS_DIR/alpha"   # 正本への相対リンクは正常
+mkdir -p "$SKILLS_DIR/zzz-wip"                     # SKILL.md の無いフォルダが名前順の最後に来ても止まらない
 mkdir -p "$CLAUDE_SKILLS_DIR/synced/bucket1/pptx"; echo y > "$CLAUDE_SKILLS_DIR/synced/bucket1/pptx/SKILL.md"
 out="$("$HERE/link-skills.sh" --check 2>&1)" || fail "第三者製・隠しファイル・synced を報告した: $out"
 mkdir -p "$CLAUDE_SKILLS_DIR/synced/bucket1/alpha"; echo y > "$CLAUDE_SKILLS_DIR/synced/bucket1/alpha/SKILL.md"

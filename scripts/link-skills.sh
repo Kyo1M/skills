@@ -2,7 +2,8 @@
 # Skills 直下のスキルを ~/.claude/skills と ~/.agents/skills に symlink で配る。
 #   link-skills.sh          symlink を張る（既存の実体は上書きせず skip として報告）
 #   link-skills.sh --check  壊れた symlink / 未配置 / 同名の別実体 / README 管理表との食い違い / 置き場の側の
-#                           Skills の外を指すリンク（outside）・実体ディレクトリ（realdir）・どこにも記されていない名前（unlisted）を報告し、あれば exit 1
+#                           正本の外を指す Skills の skill のリンク（outside）・Skills の skill の名前の実体（realdir）・
+#                           Skills にも第三者製にも無い名前（unlisted）を報告し、あれば exit 1
 #                           同名の別実体には claude.ai から同期された skill（~/.claude/skills/synced/<bucket>/<name>）も含める
 #                           管理外の skill は README の「第三者製」の表の 1 列目から読む
 # 置き場は環境変数で差し替え可: SKILLS_DIR CLAUDE_SKILLS_DIR AGENTS_SKILLS_DIR CODEX_SKILLS_DIR REPO_DIR
@@ -57,7 +58,7 @@ list_skills() {
     [ -d "$d" ] || continue
     name="$(basename "$d")"
     case " $NON_SKILL_DIRS " in *" $name "*) continue ;; esac
-    [ -f "$d/SKILL.md" ] && echo "$name"
+    if [ -f "$d/SKILL.md" ]; then echo "$name"; fi
   done
 }
 
@@ -104,6 +105,7 @@ do_check() {
     done
   done
   # 3. 同名が別の実体を指す（symlink 対は同一実体なので対象外）。claude.ai の同期先も含める
+  #    両置き場のエントリのうち 5 で報告・許可するもの（正本の外を指すリンク・実体・記されていない名前）は 5 だけで数える
   local tmp; tmp="$(mktemp)"
   for target in "$CLAUDE_SKILLS_DIR" "$AGENTS_SKILLS_DIR" "$CODEX_SKILLS_DIR" "$REPO_DIR/.claude/skills" "$REPO_DIR/.agents/skills" "$REPO_DIR/.codex/skills" "$CLAUDE_SKILLS_DIR"/synced/*; do
     [ -d "$target" ] || continue
@@ -111,6 +113,11 @@ do_check() {
       [ -e "$l" ] || continue
       name="$(basename "$l")"; [ "${name#.}" = "$name" ] || continue
       [ -f "$l/SKILL.md" ] || continue
+      if [ "$target" = "$CLAUDE_SKILLS_DIR" ] || [ "$target" = "$AGENTS_SKILLS_DIR" ]; then
+        if ! in_list "$name" "$unmanaged"; then
+          { [ -L "${l%/}" ] && in_list "$name" "$managed" && [ "$(realpath_py "$l")" = "$(realpath_py "$SKILLS_DIR/$name")" ]; } || continue
+        fi
+      fi
       printf '%s\t%s\t%s\n' "$name" "$(realpath_py "$l")" "$target/$name" >> "$tmp"
     done
   done
@@ -157,7 +164,7 @@ do_check() {
           echo "unlisted $l -> ${real}（Skills にも README の第三者製にも無い）"; findings=$((findings+1))
         fi
       elif in_list "$name" "$managed"; then
-        echo "realdir  ${l}（実体ディレクトリ。symlink に置き換える）"; findings=$((findings+1))
+        echo "realdir  ${l}（symlink でない実体。symlink に置き換える）"; findings=$((findings+1))
       else
         echo "unlisted ${l}（Skills にも README の第三者製にも無い実体）"; findings=$((findings+1))
       fi
