@@ -219,7 +219,6 @@ pptx が必要なときは、生成した `.dc.html`（runtime 2 本と同じデ
 - `references/self-review-checklist.md`: Phase 5 の観点
 - `references/claude-design-rules.md`: Claude Design の `CLAUDE.md` に貼る制作ルール
 - `references/previews/*.png`: 型・部品のデザインイメージ（`node assets/render-previews.mjs` で再生成）
-- `references/legacy/continova-v1/`: 旧 DS（1672×941・スクロール形式）の退避
 - `assets/template.dc.html`: 20 型のベーステンプレート（複製して使う）
 - `assets/runtime/`: `support.js`・`deck-stage.js`（ローカル表示用 runtime。出力先にもコピー）
 - `assets/tokens/`: `colors.css`・`typography.css`・`spacing.css`

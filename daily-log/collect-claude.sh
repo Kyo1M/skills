@@ -12,7 +12,7 @@
 #     "sessions": [
 #       {
 #         "project": "continova-hp",
-#         "project_path": "-Users-murakamikyouichi-Documents-Develop-continova-hp",
+#         "project_path": "-Users-you-Developer-continova-hp",
 #         "file": "/path/to/log.jsonl",
 #         "user_messages": ["...", "..."],
 #         "tool_counts": {"Edit": 5, "Bash": 12}
@@ -49,12 +49,12 @@ for search_path in "${SEARCH_PATHS[@]}"; do
 done
 
 # Derive a friendly project name from the encoded directory name
-#   "-Users-foo-Documents-Develop-continova-hp" → "continova-hp"
+#   "-Users-foo-Developer-continova-hp" → "continova-hp"
 # Takes the segment after the final match of a known dev-dir marker.
 derive_project_name() {
   local encoded="$1"
   # Try common dev-dir markers in priority order
-  for marker in "Develop-" "Projects-" "dev-" "src-" "repos-"; do
+  for marker in "Developer-" "Develop-" "Projects-" "dev-" "src-" "repos-"; do
     if [[ "$encoded" == *"-$marker"* ]]; then
       echo "${encoded##*-$marker}"
       return
