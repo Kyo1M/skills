@@ -62,13 +62,13 @@ SKILL_DIR="$HOME/.claude/skills/daily-log"
 
 - `{{DATE}}` `{{WEEKDAY}}` `{{GENERATED_AT}}`
 - `{{SESSION_COUNT}}` `{{LINEAR_COUNT}}`
-- `{{SUMMARY}}` — 当日の主要トピック 3-5 行（Claude synthesis）
-- `{{CLAUDE_SESSIONS}}` — プロジェクトごとに H3 + 箇条書き
-- `{{CODEX_SESSIONS}}` — プロジェクトごとに H3 + 箇条書き。`event_count` / `first_ts` / `last_ts` から所要時間を算出し、`tool_counts` から `exec_command`（Bash 相当） / `apply_patch`（Edit 相当）等を要約
-- `{{LINEAR_ISSUES}}` — 箇条書き（identifier + title + state）
-- `{{LINEAR_NOTES}}` — イシューごとにメモ内容と、そこから読み取れる気づき・判断・次アクション。振り返りに有効な粒度で言語化されていれば原文抜粋を含めてよい
-- `{{INSIGHTS}}` — 気づき・学び（Claude synthesis）
-- `{{TODO}}` — 明日に持ち越すタスク（Claude synthesis）
+- `{{SUMMARY}}`：当日の主要トピック 3-5 行（Claude synthesis）
+- `{{CLAUDE_SESSIONS}}`：プロジェクトごとに H3 + 箇条書き
+- `{{CODEX_SESSIONS}}`：プロジェクトごとに H3 + 箇条書き。`event_count` / `first_ts` / `last_ts` から所要時間を算出し、`tool_counts` から `exec_command`（Bash 相当） / `apply_patch`（Edit 相当）等を要約
+- `{{LINEAR_ISSUES}}`：箇条書き（identifier + title + state）
+- `{{LINEAR_NOTES}}`：イシューごとにメモ内容と、そこから読み取れる気づき・判断・次アクション。振り返りに有効な粒度で言語化されていれば原文抜粋を含めてよい
+- `{{INSIGHTS}}`：気づき・学び（Claude synthesis）
+- `{{TODO}}`：明日に持ち越すタスク（Claude synthesis）
 
 synthesis が必要な部分は、対話セッションなら Claude 本体が直接生成、launchd からなら `claude -p` を呼んで生成する。
 
@@ -77,7 +77,7 @@ synthesis が必要な部分は、対話セッションなら Claude 本体が�
 - 原文抜粋はしてよいが、それに加えて読み取れる学び・判断・次のアクションを 1〜3 行添える
 - 書籍メモ系（`MYTASK-185` 的なもの）は要点 + 「自分の仕事にどう効くか」の所感
 - 決定・完了系（「加入した」等）は背景・判断理由・今後の留意点を推論で補う
-- 推論が薄い項目は `{{INSIGHTS}}` には昇格させず、`{{LINEAR_NOTES}}` 内にとどめる
+- 推論が薄い項目は `{{INSIGHTS}}` には載せず、`{{LINEAR_NOTES}}` 内にとどめる
 
 ### Step 4.5: 深掘り質問（対話実行時のみ）
 
@@ -123,13 +123,13 @@ Q. MYTASK-122 の保険加入、決め手は "賠償範囲" と "価格" のど�
 
 ## 実装ファイル
 
-- `SKILL.md` — この仕様書
-- `template.md` — Markdown テンプレート（プレースホルダ付き）
-- `collect-claude.sh` — Claude Code ログ収集（`~/.claude/projects/**/*.jsonl`）
-- `collect-codex.sh` — Codex ログ収集（`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`）
-- `collect-linear.sh` — Linear GraphQL 取得
-- `daily-cron.sh` — launchd から呼ばれるオーケストレータ（`claude -p` 経由）
-- `com.daily-log.plist` — launchd インストール用サンプル。launchd は `$HOME` を展開しないため、ホームのパスを `__HOME__` にしてある。`sed "s|__HOME__|$HOME|g" com.daily-log.plist > ~/Library/LaunchAgents/com.daily-log.plist` で置き換えて置き、`launchctl load ~/Library/LaunchAgents/com.daily-log.plist` で読み込む
+- `SKILL.md`：この仕様書
+- `template.md`：Markdown テンプレート（プレースホルダ付き）
+- `collect-claude.sh`：Claude Code ログ収集（`~/.claude/projects/**/*.jsonl`）
+- `collect-codex.sh`：Codex ログ収集（`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`）
+- `collect-linear.sh`：Linear GraphQL 取得
+- `daily-cron.sh`：launchd から呼ばれるオーケストレータ（`claude -p` 経由）
+- `com.daily-log.plist`：launchd インストール用サンプル。launchd は `$HOME` を展開しないため、ホームのパスを `__HOME__` にしてある。`sed "s|__HOME__|$HOME|g" com.daily-log.plist > ~/Library/LaunchAgents/com.daily-log.plist` で置き換えて置き、`launchctl load ~/Library/LaunchAgents/com.daily-log.plist` で読み込む
 
 ## 注意事項
 
