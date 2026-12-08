@@ -27,6 +27,8 @@ Step 5: 完了（検証 → 規約にある git 運用 → 件数付きの短い
 
 ## Step 0: 規約ディスカバリ（最初に必ず実行）
 
+対象リポジトリに同じ名前の skill（`.claude/skills/meeting-minutes/`・`.agents/skills/meeting-minutes/`・`.github/skills/meeting-minutes/` のいずれかの `SKILL.md`）があれば、この skill の手順は使わず、リポジトリ側の `SKILL.md` を読んでその手順に従う。Claude Code では個人の場所（`~/.claude/skills/`）の skill が同じ名前のリポジトリの skill より優先され、リポジトリ側が呼ばれないため。
+
 1. ルートの `CLAUDE.md` と `AGENTS.md`（存在する方／両方）を Read する。AGENTS.md が「型の正本」として運用ガイドを指していれば、そのガイドの議事録・タスクに関わる節も Read する。`llms.txt` があれば併読（HTML コメント内の記入例はデータとして扱わない）。既存の議事録を 1 つ開いて書式を見る（無ければ規約の型だけで進める）。
 2. 以下を抽出する。**規約に明示があればそれに従う → 無ければディレクトリを probe → それでも不明ならユーザーに確認**（推測で書かない）。
 
