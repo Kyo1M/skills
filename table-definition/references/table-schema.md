@@ -1,11 +1,11 @@
 # テーブル定義の型（既定）
 
-対象リポジトリの規約に型があればそちらを優先する。無い repo ではこの型を使い、初回に置き場（`docs/tables/`）と wiki「データ」表の新設を承認後に足す。この型の正本は [project-context-template](https://github.com/Kyo1M/project-context-template) の `docs/guide/data-definition-guide.md` 2 章で、2-1〜2-4 をそのまま写している（直すときはテンプレートを先に直し、`scripts/check-schema-copies.sh` で一致を確かめる）。
+対象リポジトリの規約に型があればそちらを優先する。無い repo ではこの型を使い、初回に置き場（`docs/tables/`）と wiki「データ」表の新設を承認後に追加する。この型の正本は [project-context-template](https://github.com/Kyo1M/project-context-template) の `docs/guide/data-definition-guide.md` 2 章で、2-1〜2-4 をそのまま写している（直すときはテンプレートを先に直し、`scripts/check-schema-copies.sh` で一致を確認する）。
 
 <!-- BEGIN: data-definition-guide 2-1..2-4 -->
 ### 2-1. YAML の型
 
-記載例を兼ねます（架空の受注明細）。自分の案件に翻訳して使ってください。
+記載例を兼ねます（架空の受注明細）。
 
 ```yaml
 type: table                    # 種別（固定）
@@ -68,7 +68,7 @@ notes:                         # テーブル全体の注意点・集計時の�
 | `keys` | `primary` は一意性を決める列、`join` は他テーブルとの結合に使う列 |
 | `columns` | 列ごとに物理名・論理名・型（使うエンジンの物理型をそのまま。BigQuery なら STRING・INT64 など）・NULL 可否・説明・注意 |
 | `relations` | この列がどのテーブルのどの列を参照するか、多対 1 などの関係、注意 |
-| `notes` | テーブル全体の注意点と集計時の前提。知らないと後で集計を作り直すことになりやすい情報（欠損が多い、重複しやすい、更新タイミングがずれる、対象外レコードが混ざる、換算方向が未確認、など）。定義書に無くても担当者に一言確認する |
+| `notes` | テーブル全体の注意点と集計時の前提。知らないと後で集計を作り直すことになりやすい情報（欠損が多い、重複しやすい、更新タイミングがずれる、対象外レコードが混ざる、換算方向が未確認、など）。定義書に無くても担当者に一言聞く |
 
 **分からない項目**: 文字列の項目（`grain`・`type`・`description`）は「要確認」。配列の項目（`keys.primary` など）は空配列にして、`notes` に「主キーは要確認（store_code・sales_date で一意か）」のように 1 行置きます。参照先が分からない `relations` は行を作らず、`notes` に書きます。列の `note` は注意が無ければ空文字でよい。テーブル名や NOT NULL 列からの見立て（粒度・主キーの候補）は書いてよいですが、「（見立て。要確認）」を付けます。定義書の中の表記のぶれ（同じ列が別名で出る等）も `notes` に「要確認」として残します。
 
@@ -92,6 +92,6 @@ notes:                         # テーブル全体の注意点・集計時の�
 | [受注明細](../tables/order-detail.yaml) | 1 注文 × 1 商品 | order_id, line_no（結合: customer_id, item_id） | 返品は負の値。円換算の方向は要確認 |
 ```
 
-`llms.txt` の「Data」節には `- [docs/tables/order-detail.yaml](./docs/tables/order-detail.yaml): 受注明細（1 注文 × 1 商品）` の形で 1 行足します（ほかの節と同じく、リンクの文字はパス）。wiki に「直近更新」節があれば、その 1 行も差分に含めます。
+`llms.txt` の「Data」節には `- [docs/tables/order-detail.yaml](./docs/tables/order-detail.yaml): 受注明細（1 注文 × 1 商品）` の形で 1 行追記します（ほかの節と同じく、リンクの文字はパス）。wiki に「直近更新」節があれば、その 1 行も差分に含めます。
 
 <!-- END -->

@@ -79,12 +79,12 @@ def _(df):
     return (show_group_detail,)
 ```
 
-- 代表インスタンスは、冒頭のセルで選ぶ規則（例: 指標が中央値に最も近い行）を書き、ID は実行時に求める
+- 代表例は、冒頭のセルで選ぶ規則（例: 指標が中央値に最も近い行）を書き、ID は実行時に求める
 
 ```python
 @app.cell
 def _(summary):
-    # 代表インスタンス: 退職率が中央値に最も近い店舗（ID はコードに書かない）
+    # 代表例: 退職率が中央値に最も近い店舗（ID はコードに書かない）
     _median = summary["退職率"].median()
     representative = summary.loc[(summary["退職率"] - _median).abs().idxmin()]
     return (representative,)
@@ -119,7 +119,7 @@ def _(summary):
    セルごとに、説明文・表（先頭 20 行と全体の行数）・図（タイトル・軸・系列の数）・エラーを文字で出す。失敗したセルがあれば終了コード 1。これを読んで、回答のセルと出力が食い違っていないかを見る。
 
 - `__marimo__/` はコミットしない（`.gitignore` に入れる）
-- 実行をユーザーの画面で確かめてもらうときは `marimo edit <notebook>`。marimo の AI 機能を使わない決まりが規約にあれば従う
+- 実行をユーザーの画面で確認してもらうときは `marimo edit <notebook>`。marimo の AI 機能を使わない決まりが規約にあれば従う
 
 ## 図を png に書き出す
 
@@ -131,7 +131,7 @@ _fig.write_image(FIG_DIR / "store_headcount.png", width=1000, height=600, scale=
 _fig
 ```
 
-- Plotly の `write_image` には kaleido（Python のパッケージ）と Chrome が要る。無ければ規約の依存の決め方に従って足すかをユーザーに相談する
+- Plotly の `write_image` には kaleido（Python のパッケージ）と Chrome が要る。無ければ規約の依存の決め方に従って追加するかをユーザーに相談する
 - 書き出す先（`FIG_DIR`）は規約のレポート・図の置き場。図を commit する時点に決まりがあれば従う
-- 書き出した png を開き、日本語の文字欠け・軸の文字の切れが無いかを確かめる
+- 書き出した png を開き、日本語の文字欠け・軸の文字の切れが無いかを確認する
 - 図に個人を指す値（ID・氏名）や自由記述の原文を入れない
