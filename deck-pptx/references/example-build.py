@@ -103,15 +103,10 @@ for i, name in enumerate(["node-151", "node-152", "node-153", "node-154"]):
     P.replace_paras(P.shape(s, name), [f"{i + 1:02d}  {labels[i]}"])
 P.replace_paras(P.shape(s, "text-155"), [labels[4]])
 
-# S9 議論（見出し帯カード 2 列＋お伺いしたいこと）
+# S9 議論（見出し帯カード 2 列。聞きたいことはリード文の末尾）
 p = pages["S9"]
 s = T.new_slide(prs, "03", p.title, p.lead)
-x, y, w, h = T.body_area(s)
-ask_h = P.text_height(["x", "x"], P.S("body"), w) + 60
-cards_, ask = p.body[:2], p.body[2]
-P.cards(s, [split_head(n.text)[0] for n in cards_], [[c.text for c in n.children] for n in cards_],
-        area=(x, y, w, h - ask_h - 40))
-P.ask_box(s, [c.text for c in ask.children], head=split_head(ask.text)[0])
+P.cards(s, [split_head(n.text)[0] for n in p.body], [[c.text for c in n.children] for n in p.body])
 
 # S10 まとめ（サンプルの表を作り直す）
 p = pages["S10"]

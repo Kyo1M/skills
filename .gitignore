@@ -16,7 +16,7 @@ scratch/
 *.token
 *.key
 
-# check-slides.mjs の依存（初回 npm install で生成）
+# node の依存
 node_modules/
 __pycache__/
 
