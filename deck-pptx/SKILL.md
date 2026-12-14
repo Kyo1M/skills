@@ -94,6 +94,7 @@ description: 構成 md（deck-outline の成果物）から PowerPoint で直せ
    - 図形は `P.shape(s, <ID か名前か "text:文言の先頭">)` で取る。ID と名前は `template.py --inspect <pptx> --page N`
    - 文言は `P.replace_paras`（書式を保つ）、表は `P.set_cell`・`P.rebuild_table`（行・列の数が同じなら書式を保つ）、図は `P.replace_picture`
    - ページの複製は `T.duplicate`（ノート・コメントは持ち込まない。グラフは写す）、並べ替えは `T.keep_slides`、別の資料からの再掲は `T.import_slide`（大きさの異なる資料は比で換算する。グラフなど写せない関係がある図形は止まるので、画像にして貼るかを依頼者に聞く）
+   - 以前の資料と同じ内容の図・表は部品で組み直さず、`T.duplicate`・`T.import_slide` で写して題の頭に「（再掲）」を付ける（deck-outline の原則 38）。図形の文言・状態・色は変えず、古くなった箇所は依頼者に伝える。写した後に、元のページと並べた画像で同じかを見る。新しく組むときも同じ
 4. 差し替えの一覧の JSON を「旧の文言 → 新しい文言」で書き（形は `references/example-revise.py` の `changes`）、`uv run <スキル>/scripts/check_text.py --against <元の pptx> --changes <一覧.json> <新しい pptx>` で、元のページに差し替えを当てたものと新しいページの文言が一致することを検証する（一覧に無い変更と差し替えの漏れの両方が出る）。画像とパッケージの確認は新しく作るときと同じ。
 5. 最終版を保存したら、構成 md をその版に合わせる（deck-outline の決まり）。
 
