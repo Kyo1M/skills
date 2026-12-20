@@ -4,7 +4,8 @@
 # ///
 """構成 md を読む。
 
-    uv run outline.py --check <構成 md>    # 読めなかった行・知らない欄・ID の重複を出し、1 つでもあれば失敗で止める
+    uv run outline.py --check <構成 md>    # 読めなかった行・知らない欄・ID の重複を出し、1 つでもあれば失敗で止める。
+                                          # 分量の上限（type-map.md）を超えた箇所も「分量」の行で出す（こちらは失敗にしない）
     uv run outline.py --dump <構成 md>     # ページごとに読んだ中身を出す
 
 build.py からは `pages = outline.read(path)` で読み、`page = outline.by_id(pages, "S3")` でページを取る。
@@ -316,6 +317,93 @@ def read(path, warnings=None):
     return pages
 
 
+# 分量の上限（type-map.md の「分量の上限」、deck-outline の原則 51）
+MAX_ITEMS = 3              # セル・カード 1 つの項目数
+MAX_CARDS = 4              # 見出し帯カードの枚数
+MAX_COLS, MAX_ROWS = 4, 3  # マトリクスの列と行
+MAX_TABLE_COLS = 3         # 項目に属性を並べる一覧の表の列（左端の列を除く）
+MAX_BULLETS = 8            # 全幅の箇条書きの項目数
+MAX_LEAD = 3               # リード文の行数
+LINE_CHARS = {1: 45, 2: 30, 3: 20}   # 列の数 → 1 行の全角の字数（4 列以上は 15）
+# 上限に従わない型（それぞれの行の上限で組む）
+DENSITY_SKIP = ("表紙", "目次", "章扉", "ガント", "WBS", "進行表", "振り返り", "まとめ", "早見表", "比較表", "スケジュール", "お問い合わせ")
+# セルに書くものの種類を表す見出し。マトリクスの行やカードの小見出しにあれば、種類で分けている
+KIND_WORDS = ("課題", "目指す", "状態", "しないこと", "現状", "進め方", "例", "伺いたい", "目的", "背景", "効果", "理由", "対応")
+
+
+def _width(t):
+    """全角を 1、半角を 0.5 で数えた幅"""
+    t = norm(t)
+    return sum(0.5 if ord(c) < 0x2E80 else 1 for c in t)
+
+
+def _is_note(t):
+    return bool(re.match(r"^(?:図の下の注|表の下の注|注|出典)[：:]", plain(t).strip()) or FIGURE.search(t))
+
+
+def _leaves(node):
+    out = []
+    for c in node.children:
+        if _is_note(c.text):
+            continue
+        out.append(c)
+        out += _leaves(c)
+    return out
+
+
+def density(page):
+    """分量の上限を超えた箇所を (行番号, 内容) の並びで返す"""
+    out = []
+    if page.is_reuse or any(k in page.pattern for k in DENSITY_SKIP):
+        return out
+    if len(page.lead) > MAX_LEAD:
+        out.append((page.line, f"リード文が {len(page.lead)} 行（{MAX_LEAD} 行まで）"))
+    for tb in page.tables:
+        n = len(tb[0]) - 1 if tb else 0
+        if n > MAX_TABLE_COLS:
+            out.append((page.line, f"表が左端の列のほかに {n} 列（一覧の表は {MAX_TABLE_COLS} 列まで。マトリクスか補足へ）"))
+    blocks = [n for n in page.body if n.children and not _is_note(n.text)]
+    loose = [n for n in page.body if not n.children and not _is_note(n.text)]
+
+    def check_cell(name, items, chars):
+        if len(items) > MAX_ITEMS:
+            out.append((items[0].line, f"「{name}」が {len(items)} 項目（{MAX_ITEMS} 項目まで）"))
+        for it in items:
+            w = _width(it.text)
+            if w > chars:
+                out.append((it.line, f"1 項目が全角 {w:g} 字（この列の幅で 1 行は {chars} 字）: {plain(it.text)[:30]}"))
+
+    if blocks:
+        subs = [[c for c in b.children if c.children and not _is_note(c.text)] for b in blocks]
+        names = list(dict.fromkeys(norm(c.text) for ss in subs for c in ss))
+        if names:  # マトリクス（ブロック × 小見出し）
+            a, b_ = len(blocks), len(names)
+            cols = min(a, b_)
+            if max(a, b_) > MAX_COLS or cols > MAX_ROWS:
+                out.append((page.line, f"マトリクスが {a} × {b_}（列 {MAX_COLS}・行 {MAX_ROWS} まで）"))
+            kinds = [x for x in names if any(k in x for k in KIND_WORDS)]
+            if len(kinds) >= 2:
+                out.append((page.line, f"行・小見出しを書くものの種類で分けている（{'／'.join(kinds)}）。セルに書くものは 1 種類にする"))
+            chars = LINE_CHARS.get(cols, 15)
+            for blk, ss in zip(blocks, subs):
+                for c in ss:
+                    check_cell(f"{norm(blk.text)}／{norm(c.text)}", _leaves(c), chars)
+        else:      # 見出し帯カードの列・2 分割
+            if len(blocks) > MAX_CARDS:
+                out.append((page.line, f"カードが {len(blocks)} 枚（{MAX_CARDS} 枚まで）"))
+            chars = LINE_CHARS.get(len(blocks), 15)
+            for blk in blocks:
+                check_cell(norm(blk.text), _leaves(blk), chars)
+    elif loose:    # 全幅の箇条書き
+        if len(loose) > MAX_BULLETS:
+            out.append((page.line, f"箇条書きが {len(loose)} 項目（{MAX_BULLETS} 項目まで）"))
+        for it in loose:
+            w = _width(it.text)
+            if w > LINE_CHARS[1]:
+                out.append((it.line, f"1 項目が全角 {w:g} 字（全幅で 1 行は {LINE_CHARS[1]} 字）: {plain(it.text)[:30]}"))
+    return out
+
+
 def _field_name(n):
     n = n.strip()
     n = re.sub(r"[（(].*[）)]$", "", n).strip()
@@ -347,7 +435,10 @@ def main(argv):
                 print(f"  図: {f}")
     for ln, s, why in warns:
         print(f"WARN {argv[1]}:{ln}: {why}: {s}")
-    print(f"{len(pages)} ページ、警告 {len(warns)} 件")
+    dens = [(p, ln, msg) for p in pages for ln, msg in density(p)]
+    for p, ln, msg in dens:
+        print(f"分量 {argv[1]}:{ln}: {p.sid}: {msg}")
+    print(f"{len(pages)} ページ、警告 {len(warns)} 件、分量 {len(dens)} 件（分量は失敗にしない。補足へ移すか、理由を伝える）")
     return 1 if (warns and argv[0] == "--check") else 0
 
 
