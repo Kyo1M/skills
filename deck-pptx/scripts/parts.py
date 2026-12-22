@@ -391,7 +391,7 @@ def body_text(slide, paras, area=None, size="body", **kw):
 
 
 def callout(slide, x, y, w, head, items, h=None, size="body", fill="pale", edge="accent"):
-    """見えたことの枠（淡い青の地＋左の青い線）。高さを返す"""
+    """示唆の枠（淡い青の地＋左の青い線）。高さを返す"""
     sz = S(size)
     paras = bullets(items) if items else []
     body_h = text_height(paras, sz, w - 48) if paras else 0
@@ -859,7 +859,7 @@ def shot_placeholder(slide, x, y, w, h, what):
 
 
 def figure_page(slide, fig, head, points, area=None, fig_w=0.6, gap=40):
-    """左に図、右に見えたことの枠"""
+    """左に図、右に示唆の枠（図を見れば分かることは書かない）"""
     x0, y0, w0, h0 = area or BASE.body
     fw = w0 * fig_w
     picture(slide, fig, x0, y0, fw, h0)

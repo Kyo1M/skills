@@ -114,6 +114,7 @@ brew install uv poppler                              # 資料系のスクリプ�
 brew install --cask libreoffice google-chrome        # pptx の画像化と、インフォグラフィックの図の書き出し
 ~/Developer/Skills/deck-pptx/scripts/selftest.sh     # 例の資料を組み、照合・画像化・図の書き出しまで確認する
 ~/Developer/Skills/scripts/check-wording.sh <パス>    # 原則 7⑨ で避ける語を md・txt から拾う
+uv run ~/Developer/Skills/deck-pptx/scripts/check_ai_like.py <構成 md か pptx>   # 原則 7⑩〜⑭ の候補（繰り返し・断り書き・抽象的な動詞・抽象的な名詞で終わる題・「される」）を出す
 ```
 
 Claude Code と Codex を再起動して skill が見えることを確認する。書体はヒラギノ（Mac の標準）を前提にしている。
