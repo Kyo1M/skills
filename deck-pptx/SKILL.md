@@ -28,6 +28,7 @@ description: 構成 md（deck-outline の成果物）から PowerPoint で直せ
 | `scripts/check_text.py` | 構成 md と pptx の文言の照合（新しく作ったとき）、元の pptx と差し替えの一覧の照合（版を上げたとき） |
 | `scripts/check_package.py` | パッケージの確認（PowerPoint が修復を求める壊れ方が無いか） |
 | `scripts/check_breaks.py` | 文節の途中の折り返し（「推進チー／ム」）と、最後の行が 2 字以下の段落を出す（LibreOffice で PDF にし、BudouX で文節に分けて見る） |
+| `scripts/check_ai_like.py` | 構成 md か pptx から、AI っぽく見える文の候補（同じ言い回しの繰り返し・断り書き・抽象的な動詞・抽象的な名詞で終わる題）を出す。書き方原則 7⑩〜⑬ |
 | `scripts/pptx_to_png.sh` | pptx → 全ページの PNG（LibreOffice・poppler）。ImageMagick があれば全ページを並べた `contact.png` も |
 | `scripts/review_edits.py` | 依頼者が返した pptx のコメント（ページ・付いている図形や表のセル・返信）と、渡した版との差（文言が変わった・位置や大きさが変わった・追加された・外された図形）を一覧にする。読むだけ |
 | `scripts/slide_text.py` | 全ページの文言を書き出す |
