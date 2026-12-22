@@ -12,7 +12,7 @@
 | 各業務・案件リポジトリ | そのリポジトリの `.agents/skills/<name>/` に実体、`.claude/skills/<name>` は `../../.agents/skills/<name>` への symlink | そのリポジトリの規約に依存する skill |
 
 - Claude Code は `~/.claude/skills/`、Codex は `~/.agents/skills/` を読む。どちらにも実体を置かず、`scripts/link-skills.sh` が張る symlink だけを置く。`~/.codex/skills/` は Codex 側で非推奨なので使わない。
-- 同じ名前の skill は 1 つの実装だけ。リポジトリごとの違いは、そのリポジトリの CLAUDE.md / AGENTS.md に書き、skill が規約として読む。
+- 同じ名前の skill は 1 つの実装だけ。リポジトリごとの違いは、そのリポジトリの CLAUDE.md / AGENTS.md に書き、skill が規約として読む。例外として、ほかの人と共有するリポジトリには、このリポジトリの正本の写し（同期の手段を用意し、写しは直接直さない）か、そのリポジトリ用の版を置いてよい。Claude Code では `~/.claude/skills/` が優先されるので、このリポジトリのリンクがある手元では、写しもそのリポジトリ用の版も直接は呼ばれない。`meeting-minutes` だけは、リポジトリ側に同じ名前の skill があれば、それを読んで従う（Step 0）。
 - claude.ai には自作 skill を置かない。claude.ai で有効な skill は `~/.claude/skills/synced/` に同期され、Claude Code に `anthropic-skills:<name>` として見える（Anthropic 製の docx・pptx 等もここに入る）。自作を上げると同名の別実体になるので、スマホや Chrome から使いたい skill が出たら、このリポジトリの正本を上げ直したうえで下の「claude.ai 専用」に記す。
 - skill が見えないときは symlink 切れを疑う: `scripts/link-skills.sh --check`
 - 使わなくなった skill は `archive/` へ `git mv` する（symlink の対象外。退避理由は `archive/README.md`）。
@@ -30,7 +30,7 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 
 ## 定期点検
 
-月初に `scripts/link-skills.sh --check` を 1 回走らせ、壊れたリンク・未配置・同名の別実体（claude.ai から同期された同名 skill を含む）・管理表との食い違いをゼロにする。置き場の側からも見て、Skills の skill のリンクが正本の外を指すもの（`outside`）、Skills の skill の名前の実体（`realdir`）、管理表にも下の「第三者製」の表にも無い名前（`unlisted`）を報告する。worktree の skill を試しているあいだは `ALLOW_EXTERNAL_SKILLS="<名前>,<名前>" scripts/link-skills.sh --check` と名前を指定して走らせ、指定した名前は `warn` にとどめる。素の `--check` では失敗するので、試用の後の張り替え忘れに気づける。
+月初に、このリポジトリのフォルダで `scripts/link-skills.sh --check` を 1 回走らせ（ほかのリポジトリの中で走らせると、共有のために置いた写しも `duplicate` と出る）、壊れたリンク・未配置・同名の別実体（claude.ai から同期された同名 skill を含む）・管理表との食い違いをゼロにする。置き場の側からも見て、Skills の skill のリンクが正本の外を指すもの（`outside`）、Skills の skill の名前の実体（`realdir`）、管理表にも下の「第三者製」の表にも無い名前（`unlisted`）を報告する。worktree の skill を試しているあいだは `ALLOW_EXTERNAL_SKILLS="<名前>,<名前>" scripts/link-skills.sh --check` と名前を指定して走らせ、指定した名前は `warn` にとどめる。素の `--check` では失敗するので、試用の後の張り替え忘れに気づける。
 
 `table-definition`・`metric-definition` の既定の型（`references/*-schema.md`）は、[project-context-template](https://github.com/Kyo1M/project-context-template) の `docs/guide/data-definition-guide.md` 2・3 章の写し。型はテンプレートのガイドを先に直してから写し、`scripts/check-schema-copies.sh` で一致を確認する。
 
@@ -39,10 +39,10 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 | skill | 説明 |
 |-------|------|
 | [grill-me](./grill-me/SKILL.md) | 批判的壁打ち。前提を疑い・論点ツリーを整理し・ヌケモレと反証を指摘する。アイデア壁打ちモード・プラン精査モード（終了時に論点整理 md を残す）と、率直な評価を往復なしで返すモード（一度で評価モード）の 3 モード |
-| [brainstorming](./brainstorming/SKILL.md) | 対話で要件と設計を固め、`docs/superpowers/specs/` に設計書を書いて writing-plans へ渡す。superpowers 6.4.1（MIT、Jesse Vincent）から取り込み、他の superpowers skill への参照を外した |
+| [brainstorming](./brainstorming/SKILL.md) | 対話で要件と設計を固め、`docs/superpowers/specs/` に設計書を書いて writing-plans へ渡す（設計書でファイル・テスト・完了条件まで決まっていれば、計画を省いて実装に進む）。superpowers 6.4.1（MIT、Jesse Vincent）から取り込み、他の superpowers skill への参照を外した |
 | [writing-plans](./writing-plans/SKILL.md) | 設計書から実装計画を作り、実行方法（サブエージェント／このセッション）を選んでもらう。superpowers 6.4.1（MIT）から取り込み |
 | [deck-outline](./deck-outline/SKILL.md) | 資料・スライドの「構成」を実装前に実文言の Markdown で設計する。入力メモのインベントリ化とトレーサビリティで、依頼者のメモの黙った省略を防ぐ。書き方原則の正本（`references/writing-principles.md`）と要約（常時適用の `writing-core.md`、資料・レポート用の `principles-digest.md`）もこの skill に置き、手直しされた最終版から原則を学ぶ手順もここにある |
-| [deck-pptx](./deck-pptx/SKILL.md) | 構成 md から、PowerPoint で直せる pptx を組む。同梱の事業用テンプレート（ロゴあり・ロゴなし）か前回の資料を土台にし、共通の部品（`scripts/parts.py`・`template.py`・`outline.py`）と資料ごとの短い `build.py` で組む。組むたびに構成 md との文言の照合（`check_text.py`）・折り返しの点検（`check_breaks.py`）・パッケージの確認（`check_package.py`）・全ページの画像化（`pptx_to_png.sh`）を通す。依頼者が手直しした pptx のコメントと直接の手直しの一覧（`review_edits.py`）と版上げも担う。図の案は渡すときに候補のページを提案するだけで、作るのは deck-infographic |
+| [deck-pptx](./deck-pptx/SKILL.md) | 構成 md から、PowerPoint で直せる pptx を組む。同梱の事業用テンプレート（ロゴあり・ロゴなし）か前回の資料を土台にし、共通の部品（`scripts/parts.py`・`template.py`・`outline.py`）と資料ごとの短い `build.py` で組む。組むたびに構成 md との文言の照合（`check_text.py`）・折り返しの点検（`check_breaks.py`）・パッケージの確認（`check_package.py`）・全ページの画像化（`pptx_to_png.sh`）を通す。依頼者が手直しした pptx のコメントと直接の手直しの一覧（`review_edits.py`）と版上げも担う。目指す姿・ロードマップ・段階・全体像のページは、頼まれなくても同じ回で deck-infographic に進んで図の案を追加し、それ以外は候補のページを提案する |
 | [deck-critique](./deck-critique/SKILL.md) | 資料（構成 md / 完成 pptx）を作成とは別の目で批評・推敲する。指摘リスト+修正案を返す（勝手に直さない） |
 | [deck-infographic](./deck-infographic/SKILL.md) | 完成済みの pptx に、ページごとのインフォグラフィック案を元のページの直後に追加した新しい版を作る。案のページはタイトル・リード・フッターを pptx の文字で残し、本文を図にする（箱・矢印・アイコンは PNG、図の中の文字は PowerPoint で直せるテキストボックスで、図と 1 つのグループ）。元のページは残し、採否は依頼者が選ぶ。図は SVG を Python で描き Chrome headless で PNG に書き出す（部品は `scripts/figlib.py`、書き出しは `scripts/render.sh`、pptx の組み立ては `scripts/build_deck.py`、例は `references/example-cycle.py`、型の選び方は `references/figure-types.md`） |
 | [meeting-minutes](./meeting-minutes/SKILL.md) | 対象 repo の CLAUDE.md / AGENTS.md と運用ガイドから出力先・命名・スキーマ・型・承認レベル・git 運用を読み取り、議事録を作る。規約にタスク台帳があれば、台帳追記と会議で報告された着手・完了の反映・重い決定だけの決定案・llms.txt・wiki 差分まで 1 回で行う（ID・状態・確認項目はガイドに従う。GitHub Issue 連携を定める repo では前回からの進捗とタスク登録の下書きも。Issue は読むだけ、`references/github-issue-sync.md`）。文字起こしがあれば議事録の要点を文字起こしと照合してから保存前の確認に進む。質問は日付と人物が分からないときと保存前の確認 1 回だけ |
@@ -54,7 +54,6 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 | [understand](./understand/SKILL.md) | 完成した資料・分析を、ユーザーが説明できるところまで対話で理解させる。質問と想定回答の組の teach-back で確認し、説明台本・用語と数式・FAQ を explainer として残す。共有前の理解の確認にも使う |
 | [dashboard-review](./dashboard-review/SKILL.md) | ダッシュボードを作る・直す・共有する前の点検。過去に受けた指摘のチェックリスト（`references/checklist.md`）を当て、画面の数字と元データの突き合わせ・画面の行き来・幅ごとの表示・前の版にあった機能の抜けを操作して確認する。確認用のコードは対象 repo に置く。新しい指摘はチェックリストに追記する |
 | [docx-export](./docx-export/SKILL.md) | md を画像を埋め込んだ docx にする（pandoc、`scripts/md_to_docx.py`）。frontmatter を除き、表に罫線を付け、見出し・表・画像の数を照合する。求められれば Google ドキュメントにして Drive のフォルダに置き、ページ分けなしにする（`scripts/docx_to_gdocs.py`。認証は gog か任意のトークンのコマンド、作り直しは同じ URL に差し替え） |
-| [daily-log](./daily-log/SKILL.md) | 当日の Claude Code / Codex / Linear 活動を `~/Daily/` に保存する。launchd の plist は `__HOME__` をインストール時に置き換える |
 | [worklog](./worklog/SKILL.md) | Claude Code / Codex のログからプロジェクト・案件ごとの稼働時間をバーで見せ、作業内容を要約する。数字は `worklog` CLI(`~/Developer/claude-worklog`、GitHub Kyo1M/claude-worklog)が出し、skill は素材を読んで要約・稼働報告の下書きを書く |
 
 ## リポジトリ管理の業務・案件スキル（場所だけ記す）
@@ -84,7 +83,7 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 
 ```
 (論点が固まっていなければ) grill-me → deck-outline（構成 md） → deck-critique（構成 md の批評） → deck-pptx（PowerPoint で直せる pptx。できた pptx も deck-critique で批評できる）
-完成した pptx を図で分かりやすくしたいと頼まれたとき → deck-infographic（元のページの直後に、本文を図にした案のページを追加した新しい版。図の中の文字も PowerPoint で直せる）
+目指す姿・ロードマップ・段階・全体像のページがあるとき（頼まれなくても）と、図で分かりやすくしたいと頼まれたとき → deck-infographic（元のページの直後に、本文を図にした案のページを追加した新しい版。図の中の文字も PowerPoint で直せる）
 ```
 
 初稿の文章ルールは `deck-outline/references/principles-digest.md`（書き方原則の要約）。
@@ -99,7 +98,7 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 **設計・実装レーン**:
 
 ```
-軽い壁打ちなら最初から brainstorming → docs/superpowers/specs/ に設計書 → writing-plans → 実装
+軽い壁打ちなら最初から brainstorming → docs/superpowers/specs/ に設計書 → writing-plans（設計書でファイル・テスト・完了条件まで決まっていれば省く）→ 実装
 深掘りが要るときは grill-me（論点整理 md）→ brainstorming に接続
 一度で率直な評価だけ欲しいときは grill-me の一度で評価モード
 ```

@@ -5,7 +5,7 @@ description: 今日の Claude Code / Codex セッションと Linear アクテ�
 
 # Daily Log Generator
 
-今日（または指定日）の作業を Markdown 1 ファイルにまとめて `~/Daily/YYYY/MM/YYYY-MM-DD.md` に保存するスキル。`daily-flipbook` の簡素化・自分用再設計版。
+今日（または指定日）の作業を Markdown 1 ファイルにまとめて `~/Daily/YYYY/MM/YYYY-MM-DD.md` に保存するスキル。
 
 ## トリガー
 
@@ -21,8 +21,6 @@ description: 今日の Claude Code / Codex セッションと Linear アクテ�
 | Codex セッション | `collect-codex.sh` (jq で `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` 解析) | ユーザメッセージ・ツール使用サマリ・cwd ベースのプロジェクト名 |
 | Linear | `collect-linear.sh` (GraphQL + Keychain トークン) | 当日更新イシュー・自分のコメント |
 
-将来: Notion / Obsidian を追加予定。
-
 ## 処理フロー
 
 ### Step 1: 日付確定
@@ -35,7 +33,6 @@ description: 今日の Claude Code / Codex セッションと Linear アクテ�
 OUTPUT_DIR="$HOME/Daily/$(echo $DATE | cut -d- -f1)/$(echo $DATE | cut -d- -f2)"
 OUTPUT_FILE="$OUTPUT_DIR/$DATE.md"
 RAW_DIR="$OUTPUT_DIR/.raw"
-RAW_FILE="$RAW_DIR/$DATE.json"
 ```
 
 既存ファイルがある場合: 手動実行ならユーザーに上書き確認、cron 実行なら黙って上書き。
@@ -46,9 +43,9 @@ Skill ディレクトリ配下の 3 つの collector を呼び出す:
 
 ```bash
 SKILL_DIR="$HOME/.claude/skills/daily-log"
-"$SKILL_DIR/collect-claude.sh" "$DATE" > "$RAW_DIR/claude.json"
-"$SKILL_DIR/collect-codex.sh"  "$DATE" > "$RAW_DIR/codex.json"  || echo '{"error":"codex unavailable"}'  > "$RAW_DIR/codex.json"
-"$SKILL_DIR/collect-linear.sh" "$DATE" > "$RAW_DIR/linear.json" || echo '{"error":"linear unavailable"}' > "$RAW_DIR/linear.json"
+"$SKILL_DIR/collect-claude.sh" "$DATE" > "$RAW_DIR/$DATE.claude.json"
+"$SKILL_DIR/collect-codex.sh"  "$DATE" > "$RAW_DIR/$DATE.codex.json"  || echo '{"error":"codex unavailable"}'  > "$RAW_DIR/$DATE.codex.json"
+"$SKILL_DIR/collect-linear.sh" "$DATE" > "$RAW_DIR/$DATE.linear.json" || echo '{"error":"linear unavailable"}' > "$RAW_DIR/$DATE.linear.json"
 ```
 
 - Codex collector は `~/.codex/sessions` が無い場合 `session_count: 0` で正常終了する
@@ -61,7 +58,7 @@ SKILL_DIR="$HOME/.claude/skills/daily-log"
 `template.md` をベースに以下を埋める:
 
 - `{{DATE}}` `{{WEEKDAY}}` `{{GENERATED_AT}}`
-- `{{SESSION_COUNT}}` `{{LINEAR_COUNT}}`
+- `{{SESSION_COUNT}}` `{{CODEX_SESSION_COUNT}}` `{{LINEAR_COUNT}}`
 - `{{SUMMARY}}`：当日の主要トピック 3-5 行（Claude synthesis）
 - `{{CLAUDE_SESSIONS}}`：プロジェクトごとに H3 + 箇条書き
 - `{{CODEX_SESSIONS}}`：プロジェクトごとに H3 + 箇条書き。`event_count` / `first_ts` / `last_ts` から所要時間を算出し、`tool_counts` から `exec_command`（Bash 相当） / `apply_patch`（Edit 相当）等を要約
@@ -75,7 +72,7 @@ synthesis が必要な部分は、対話セッションなら Claude 本体が�
 **Linear メモから気づきを作る方針**
 
 - 原文抜粋はしてよいが、それに加えて読み取れる学び・判断・次のアクションを 1〜3 行添える
-- 書籍メモ系（`MYTASK-185` 的なもの）は要点 + 「自分の仕事にどう効くか」の所感
+- 書籍メモ系は要点 + 「自分の仕事にどう効くか」の所感
 - 決定・完了系（「加入した」等）は背景・判断理由・今後の留意点を推論で補う
 - 推論が薄い項目は `{{INSIGHTS}}` には載せず、`{{LINEAR_NOTES}}` 内にとどめる
 
@@ -105,8 +102,8 @@ Claude: 今日の気づきドラフトは以下です:
   2. Linear 連携で振り返り密度が上がる ...
 
 1点だけ確認させてください:
-Q. MYTASK-122 の保険加入、決め手は "賠償範囲" と "価格" のどちらが支配的でしたか?
-   これが分かると「次に契約系を検討するときのチェック順」として気づきに残せます。
+Q. ツールの乗り換え、決め手は "速さ" と "価格" のどちらが支配的でしたか?
+   これが分かると「次にツールを選ぶときのチェック順」として気づきに残せます。
 ```
 
 質問が空振りする場合（当日が単純作業だけ等）はスキップしてよい。
