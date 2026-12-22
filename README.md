@@ -12,7 +12,7 @@
 | 各業務・案件リポジトリ | そのリポジトリの `.agents/skills/<name>/` に実体、`.claude/skills/<name>` は `../../.agents/skills/<name>` への symlink | そのリポジトリの規約に依存する skill |
 
 - Claude Code は `~/.claude/skills/`、Codex は `~/.agents/skills/` を読む。どちらにも実体を置かず、`scripts/link-skills.sh` が張る symlink だけを置く。`~/.codex/skills/` は Codex 側で非推奨なので使わない。
-- 同じ名前の skill は 1 つの実装だけ。リポジトリごとの違いは、そのリポジトリの CLAUDE.md / AGENTS.md に書き、skill が規約として読む。例外として、ほかの人と共有するリポジトリには、このリポジトリの正本の写し（同期の手段を用意し、写しは直接直さない）か、そのリポジトリ用の版を置いてよい。Claude Code では `~/.claude/skills/` が優先されるので、このリポジトリのリンクがある手元では、写しもそのリポジトリ用の版も使われない。
+- 同じ名前の skill は 1 つの実装だけ。リポジトリごとの違いは、そのリポジトリの CLAUDE.md / AGENTS.md に書き、skill が規約として読む。例外として、ほかの人と共有するリポジトリには、このリポジトリの正本の写し（同期の手段を用意し、写しは直接直さない）か、そのリポジトリ用の版を置いてよい。Claude Code では `~/.claude/skills/` が優先されるので、このリポジトリのリンクがある手元では、写しもそのリポジトリ用の版も直接は呼ばれない。`meeting-minutes` だけは、リポジトリ側に同じ名前の skill があれば、それを読んで従う（Step 0）。
 - claude.ai には自作 skill を置かない。claude.ai で有効な skill は `~/.claude/skills/synced/` に同期され、Claude Code に `anthropic-skills:<name>` として見える（Anthropic 製の docx・pptx 等もここに入る）。自作を上げると同名の別実体になるので、スマホや Chrome から使いたい skill が出たら、このリポジトリの正本を上げ直したうえで下の「claude.ai 専用」に記す。
 - skill が見えないときは symlink 切れを疑う: `scripts/link-skills.sh --check`
 - 使わなくなった skill は `archive/` へ `git mv` する（symlink の対象外。退避理由は `archive/README.md`）。
@@ -30,7 +30,7 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 
 ## 定期点検
 
-月初に `scripts/link-skills.sh --check` を 1 回走らせ、壊れたリンク・未配置・同名の別実体（claude.ai から同期された同名 skill を含む）・管理表との食い違いをゼロにする。置き場の側からも見て、Skills の skill のリンクが正本の外を指すもの（`outside`）、Skills の skill の名前の実体（`realdir`）、管理表にも下の「第三者製」の表にも無い名前（`unlisted`）を報告する。worktree の skill を試しているあいだは `ALLOW_EXTERNAL_SKILLS="<名前>,<名前>" scripts/link-skills.sh --check` と名前を指定して走らせ、指定した名前は `warn` にとどめる。素の `--check` では失敗するので、試用の後の張り替え忘れに気づける。
+月初に、このリポジトリのフォルダで `scripts/link-skills.sh --check` を 1 回走らせ（ほかのリポジトリの中で走らせると、共有のために置いた写しも `duplicate` と出る）、壊れたリンク・未配置・同名の別実体（claude.ai から同期された同名 skill を含む）・管理表との食い違いをゼロにする。置き場の側からも見て、Skills の skill のリンクが正本の外を指すもの（`outside`）、Skills の skill の名前の実体（`realdir`）、管理表にも下の「第三者製」の表にも無い名前（`unlisted`）を報告する。worktree の skill を試しているあいだは `ALLOW_EXTERNAL_SKILLS="<名前>,<名前>" scripts/link-skills.sh --check` と名前を指定して走らせ、指定した名前は `warn` にとどめる。素の `--check` では失敗するので、試用の後の張り替え忘れに気づける。
 
 `table-definition`・`metric-definition` の既定の型（`references/*-schema.md`）は、[project-context-template](https://github.com/Kyo1M/project-context-template) の `docs/guide/data-definition-guide.md` 2・3 章の写し。型はテンプレートのガイドを先に直してから写し、`scripts/check-schema-copies.sh` で一致を確認する。
 
@@ -39,7 +39,7 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 | skill | 説明 |
 |-------|------|
 | [grill-me](./grill-me/SKILL.md) | 批判的壁打ち。前提を疑い・論点ツリーを整理し・ヌケモレと反証を指摘する。アイデア壁打ちモード・プラン精査モード（終了時に論点整理 md を残す）と、率直な評価を往復なしで返すモード（一度で評価モード）の 3 モード |
-| [brainstorming](./brainstorming/SKILL.md) | 対話で要件と設計を固め、`docs/superpowers/specs/` に設計書を書いて writing-plans へ渡す。superpowers 6.4.1（MIT、Jesse Vincent）から取り込み、他の superpowers skill への参照を外した |
+| [brainstorming](./brainstorming/SKILL.md) | 対話で要件と設計を固め、`docs/superpowers/specs/` に設計書を書いて writing-plans へ渡す（設計書でファイル・テスト・完了条件まで決まっていれば、計画を省いて実装に進む）。superpowers 6.4.1（MIT、Jesse Vincent）から取り込み、他の superpowers skill への参照を外した |
 | [writing-plans](./writing-plans/SKILL.md) | 設計書から実装計画を作り、実行方法（サブエージェント／このセッション）を選んでもらう。superpowers 6.4.1（MIT）から取り込み |
 | [deck-outline](./deck-outline/SKILL.md) | 資料・スライドの「構成」を実装前に実文言の Markdown で設計する。入力メモのインベントリ化とトレーサビリティで、依頼者のメモの黙った省略を防ぐ。書き方原則の正本（`references/writing-principles.md`）と要約（常時適用の `writing-core.md`、資料・レポート用の `principles-digest.md`）もこの skill に置き、手直しされた最終版から原則を学ぶ手順もここにある |
 | [deck-pptx](./deck-pptx/SKILL.md) | 構成 md から、PowerPoint で直せる pptx を組む。同梱の事業用テンプレート（ロゴあり・ロゴなし）か前回の資料を土台にし、共通の部品（`scripts/parts.py`・`template.py`・`outline.py`）と資料ごとの短い `build.py` で組む。組むたびに構成 md との文言の照合（`check_text.py`）・折り返しの点検（`check_breaks.py`）・パッケージの確認（`check_package.py`）・全ページの画像化（`pptx_to_png.sh`）を通す。依頼者が手直しした pptx のコメントと直接の手直しの一覧（`review_edits.py`）と版上げも担う。目指す姿・ロードマップ・段階・全体像のページは、頼まれなくても同じ回で deck-infographic に進んで図の案を追加し、それ以外は候補のページを提案する |
@@ -99,7 +99,7 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 **設計・実装レーン**:
 
 ```
-軽い壁打ちなら最初から brainstorming → docs/superpowers/specs/ に設計書 → writing-plans → 実装
+軽い壁打ちなら最初から brainstorming → docs/superpowers/specs/ に設計書 → writing-plans（設計書でファイル・テスト・完了条件まで決まっていれば省く）→ 実装
 深掘りが要るときは grill-me（論点整理 md）→ brainstorming に接続
 一度で率直な評価だけ欲しいときは grill-me の一度で評価モード
 ```

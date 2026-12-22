@@ -93,7 +93,8 @@ clip() {
 }
 CLAUDE_CLIPPED=$(clip "$CLAUDE_JSON" 60000)
 CODEX_CLIPPED=$(clip "$CODEX_JSON" 30000)
-LINEAR_CLIPPED=$(clip "$LINEAR_JSON" 30000)
+# コメントは気づきの元になるので、切られにくい先頭に置く
+LINEAR_CLIPPED=$(clip "$(printf '%s' "$LINEAR_JSON" | jq '{error, comments, issues}')" 30000)
 
 PROMPT=$(cat <<EOF
 以下は $DATE ($WEEKDAY 曜日) の作業データです。このデータを読んで、template.md の骨組みを埋めた完成版の Markdown を生成し、$OUT_FILE に書き出してください。
@@ -121,6 +122,7 @@ $TEMPLATE_CONTENT
 ## 指示
 
 - プレースホルダ ({{DATE}} 等) を適切な値で置換して完成版 Markdown を作る
+- 「以降を省略」と付いたソースは全件ではない。省略された分を「(なし)」と書かず、一部だけを見たことを該当の節に 1 行書く
 - {{DATE}} = $DATE
 - {{WEEKDAY}} = $WEEKDAY
 - {{GENERATED_AT}} = $GENERATED_AT
