@@ -19,9 +19,9 @@ command -v soffice >/dev/null || [ -x /Applications/LibreOffice.app/Contents/Mac
 cd "$SK/references"
 run ../scripts/outline.py --check example-outline.md >/dev/null || ng "構成 md の読み取り"
 ok "構成 md を読めた"
-printf '#### S1 回答の質をそろえる難しさ\n- **kicker**: 経験を力につなげる\n- **リード文**: 負担が増えていると考えています。\n' >"$tmp/ai.md"
+printf '#### S1 回答の質をそろえる難しさ\n- **kicker**: 経験を力につなげる\n- **リード文**: 負担が増えていると考えています。\n- **ボディ**:\n  - 手順が部署に説明されている\n' >"$tmp/ai.md"
 run ../scripts/check_ai_like.py "$tmp/ai.md" >"$tmp/ai.txt" || ng "AI っぽい文の候補（構成 md）"
-for w in '  S1  回答の質をそろえる難しさ' '[つなげ]' '[と考えています]'; do grep -qF -- "$w" "$tmp/ai.txt" || ng "AI っぽい文の候補が出ない: $w"; done
+for w in '  S1  回答の質をそろえる難しさ' '[つなげ]' '[と考えています]' '[されてい]'; do grep -qF -- "$w" "$tmp/ai.txt" || ng "AI っぽい文の候補が出ない: $w"; done
 ok "AI っぽい文の候補を拾えた"
 
 # 1. テンプレートから組む（ロゴあり・ロゴなし）
