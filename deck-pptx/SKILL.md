@@ -24,10 +24,11 @@ description: 構成 md（deck-outline の成果物）から PowerPoint で直せ
 |---|---|
 | `scripts/template.py` | 土台を開く（`open_deck`）、レイアウトでページを追加する（`new_slide`）、題・リード文（`set_title`・`set_lead`・`set_text`）、本文の範囲（`body_area`）、サンプル・前回のページの複製（`find_sample`・`duplicate`）、並べ替え・外す（`keep_slides`・`move_slide`・`delete_slide`）、枠だけ残す（`strip_body`）、別の資料から写す（`import_slide`）、コメントを読む・外す、保存の後始末（`finalize`）。`--inspect` でレイアウト・ページ・図形の一覧 |
 | `scripts/parts.py` | 部品。文言（`text`・`body_text`・`bullets`（行ごとの色・太字は dict で渡す）・`note`）、図形（`rect`・`arrow`・`heading`・`card`（1 枚。高さを中身に合わせる）・`cards`（列）・`steps`・`chevrons`・`flow`・`matrix`・`quad2`・`month_band`・`callout`・`ask_box`・`warn_band`）、表（`table`・`gantt`・`mark_cell`）、図（`picture`・`figure_page`・`shot_placeholder`）、版上げ（`shape`・`replace_paras`・`set_cell`・`rebuild_table`・`replace_picture`・`move`・`delete`・`clone_shape`）、見積もり（`text_height`・`fit_size`・`n_lines`） |
-| `scripts/outline.py` | 構成 md を読む。`--check` で読めない行・知らない欄・ID の重複を出して止める。`--dump` で読んだ中身 |
+| `scripts/outline.py` | 構成 md を読む。`--check` で読めない行・知らない欄・ID の重複を出して止める。分量の上限（`references/type-map.md`）を超えた箇所も「分量」の行で出す（失敗にはしない）。`--dump` で読んだ中身 |
 | `scripts/check_text.py` | 構成 md と pptx の文言の照合（新しく作ったとき）、元の pptx と差し替えの一覧の照合（版を上げたとき） |
 | `scripts/check_package.py` | パッケージの確認（PowerPoint が修復を求める壊れ方が無いか） |
 | `scripts/check_breaks.py` | 文節の途中の折り返し（「推進チー／ム」）と、最後の行が 2 字以下の段落を出す（LibreOffice で PDF にし、BudouX で文節に分けて見る） |
+| `scripts/check_ai_like.py` | 構成 md か pptx から、AI っぽく見える文の候補（同じ言い回しの繰り返し・断り書き・抽象的な動詞・抽象的な名詞で終わる題・「される」）を出す。書き方原則 7⑩〜⑭ |
 | `scripts/pptx_to_png.sh` | pptx → 全ページの PNG（LibreOffice・poppler）。ImageMagick があれば全ページを並べた `contact.png` も |
 | `scripts/review_edits.py` | 依頼者が返した pptx のコメント（ページ・付いている図形や表のセル・返信）と、渡した版との差（文言が変わった・位置や大きさが変わった・追加された・外された図形）を一覧にする。読むだけ |
 | `scripts/slide_text.py` | 全ページの文言を書き出す |
@@ -37,15 +38,16 @@ description: 構成 md（deck-outline の成果物）から PowerPoint で直せ
 | `references/example-build.py` | テンプレートから組む例。新しい資料はこれを写して始める |
 | `references/example-revise.py` | 前回の資料を土台に版を上げる例 |
 | `references/example-outline.md` | 例の構成 md（架空のテーマ） |
+| `references/proposal-images.md` | 初めて会う相手への提案資料だけで使う、表紙・テーマなどの画像の決まり・用意・組み方 |
 | `references/template-guide.md` | テンプレートの使い方・ロゴの差し替え方・改訂の手順 |
 
 座標と文字の大きさは 1920×1080 の px で書く。土台のスライドの大きさに換算されるので、テンプレート（960×540pt）でも 1440×810pt の資料でも同じ値で書ける。文字列の記法は `**太字**`・`{強:…}`（青の太字）・`{悪:…}`（赤の太字）・`{良:…}`（緑の太字）・`{灰:…}`・`[文字](URL)`。狭い枠（幅 640px 未満。カード・ステップ・マトリクスの列）の文字は、文節（BudouX）の区切りで改行してから置く（`Base.phrase_wrap=False` で止める）。「（TODO: …）」「（TODO）」は自動で赤になる（色・太字の記法の中でも赤。括弧は 1 段の入れ子まで）。
 
-面の使い方は、骨格（流れ・対比・階層・並列の論点）を見出し帯カード・ステップ・マトリクスで描き、中身を箇条書きで書く。表は列で読む必然があるページだけにする（原則 31。正本は `../deck-outline/references/writing-principles.md`）。文言は構成 md のとおりにし、組むときに言い換えない。収まらないときは文字を小さくして詰め込まず、ページを分けるか項目を整理する（本文は `sizes` の body・table より小さくしない）。アイコンの部品は無いので、構成 md にアイコンの指示があるページは、組む前に置き方を依頼者に聞く。
+面の使い方は、骨格（流れ・対比・階層・並列の論点）を見出し帯カード・ステップ・マトリクスで描き、中身を箇条書きで書く。表は列で読む必然があるページだけにする（原則 31。正本は `../deck-outline/references/writing-principles.md`）。文言は構成 md のとおりにし、組むときに言い換えない。収まらないときは文字を小さくせず（本文は `sizes` の body・table より小さくしない）、構成 md に戻して項目を補足へ移してから組み直す。1 つの決定を 2 ページに分けて収めない。ページを分けるのは決めることが 2 つあるときだけで、骨組みで合意したページ数を超えるときは先に依頼者に聞く。分量の上限は `references/type-map.md` の「分量の上限」。アイコンの部品は無いので、構成 md にアイコンの指示があるページは、組む前に置き方を依頼者に聞く。
 
 ## 新しく作る（構成 md が正本）
 
-1. **入力を確認する。** 構成 md（必須）と図の PNG。`uv run <スキル>/scripts/outline.py --check <構成 md>` を通す。読めない行があれば、構成 md を直すか依頼者に聞く（黙って読み飛ばさない）。
+1. **入力を確認する。** 構成 md（必須）と図の PNG。`uv run <スキル>/scripts/outline.py --check <構成 md>` を通す。読めない行があれば、構成 md を直すか依頼者に聞く（黙って読み飛ばさない）。「分量」の行が出たページは、組む前に構成 md で補足へ移す（deck-outline の原則 51）。移した項目は渡すときに一覧で示し、判断に要る具体が残らないときは依頼者に聞く。移さずに組むときは、理由を依頼者に伝える。
    - 同じ資料の前の版を渡したことがあれば、渡した後に更新されていないか（置き場のファイルの更新日時・コメントの有無）を見て、返ってきていれば次の節の手順でコメントと直接の手直しを拾う。引き継ぎの文に書かれていなくても拾う（前の版のコメントを読まずに構成 md から組み直すと、依頼者の手直しと依頼がすべて落ちる）
    - 2 つ前の版より前のコメントも、反映先が無いものが残っていないかを見る。渡すときに、前の版までのコメントと手直しの全件について、反映したページか、反映しなかった理由を一覧で示す
 2. **土台を決める。**
@@ -53,7 +55,7 @@ description: 構成 md（deck-outline の成果物）から PowerPoint で直せ
    - テンプレートはロゴあり（`continova`）・ロゴなし（`unbranded`）のどちらかを依頼者に聞く。リポジトリの規約に指定があればそれに従う。迷ったときはロゴなし。
    - 前回の資料は、制作記録・更新日時・ページ数で最新を確認する。PowerPoint で開いているファイル（同じフォルダに `~$<名前>.pptx` がある）は読むだけにし、コピーから作る。
    - 前回の資料がテンプレートの系統でない（`01｜表紙` などのレイアウトが無い）ときは、`uv run <スキル>/scripts/template.py --inspect <pptx> --page <本文のあるページ>` で枠（題・リード文・ページ番号・罫線・フッター）の図形の名前を見て、`base = T.Base.from_deck(<pptx のパス>, page, title=…, lead=…, number=…, keep=(…))` で土台の設定を作り、`T.open_deck(<pptx のパス>, base=base)` で開く。測った本文の範囲・文字の大きさ・色が合わなければ引数で直す。ページ番号の枠が自動の番号（`a:fld type="slidenum"`）でなく固定の文字なら、依頼者に知らせる（複製したページの番号がずれるため）。
-3. **型を決める。** 構成 md の図版指示を `references/type-map.md` に当て、ページごとの受け方（サンプル・レイアウト・写す）と部品を表にして依頼者に見せる。
+3. **型を決める。** 構成 md の図版指示を `references/type-map.md` に当て、ページごとの受け方（サンプル・レイアウト・写す）と部品を表にして依頼者に見せる。初めて会う相手への提案資料（営業・初回の打ち合わせ）は、ここで `references/proposal-images.md` を読み、画像を用意してから組む。
 4. **代表の 3〜4 枚を先に組む。** `references/example-build.py` を作業フォルダに写して `build.py` にし、代表のページだけ組む。題・リード文・フッターの位置、余白、強調色の量を画像で確認してから全ページに広げる。
 5. **全ページを組む。**
    - 文言は `outline.read()` で構成 md から読み、スクリプトに書き写さない。`build.py` に書くのは、どのページをどの部品で描くかだけ。
@@ -62,7 +64,7 @@ description: 構成 md（deck-outline の成果物）から PowerPoint で直せ
    - 最後に `T.finalize(prs, <出力>, title=<資料の題>)` で保存する。中身の無いプレースホルダー・使っていない画像・前の資料のページの題の一覧を外し、パッケージを検証する。
 6. **確認する（組むたびに）。**
    - `uv run <スキル>/scripts/check_text.py <構成 md> <pptx>`：欠けた文言・別のページに入った文言・構成 md に無い文言（複製元の文言の残り）・重複を出す。フッターの資料名など構成 md に無い固定の文言は `--ignore` で外す。ページの対応が 1 対 1 でないときは `--map S1=1,S2=2,…`
-   - `uv run <スキル>/scripts/check_breaks.py <pptx>`：文節の途中の折り返しと、最後の行が 2 字以下の段落を出す。直すときは、文言を短くするか、枠を広げるか、文節の境目に改行（`\n`）を入れる。改行は PowerPoint で文言を直すと残ってしまうので、リード文では文言を短くするほうを先に考える。行末は LibreOffice の描画なので、PowerPoint では 1〜2 字ずれることがある
+   - `uv run <スキル>/scripts/check_breaks.py <pptx>`：文節の途中の折り返しと、最後の行が 2 字以下の段落を出す。直すときは、構成 md の文言を短くして組み直すか、枠を広げるか、文節の境目に改行（`\n`）を入れる。改行は PowerPoint で文言を直すと残ってしまうので、リード文では文言を短くするほうを先に考える。行末は LibreOffice の描画なので、PowerPoint では 1〜2 字ずれることがある
    - 表の列・カードの見出しなどに分けて置いた文言は、`check_text.py` が区切り（：／→（）、・）で分けた断片で照合し、件数を出す（失敗にはしない）。`--ignore` は文言の全体と一致したものだけを外す
    - `<スキル>/scripts/pptx_to_png.sh <pptx>` で全ページを画像にして見る。見る点は、型どおりか、はみ出し・重なり、1〜2 文字だけの折り返し・語の途中の折り返し、行頭の空白、同じ役割のページの位置のそろい。Read の表示は縮小されるので、文字が密な所は原寸で切り出して見る。
    - 依頼者がコメント・手直しを入れた版から組み直したときは、前の版の直接の手直しが残っているかも見る（「依頼者がコメント・手直しを入れて返したとき」の 4）
@@ -94,6 +96,7 @@ description: 構成 md（deck-outline の成果物）から PowerPoint で直せ
    - 図形は `P.shape(s, <ID か名前か "text:文言の先頭">)` で取る。ID と名前は `template.py --inspect <pptx> --page N`
    - 文言は `P.replace_paras`（書式を保つ）、表は `P.set_cell`・`P.rebuild_table`（行・列の数が同じなら書式を保つ）、図は `P.replace_picture`
    - ページの複製は `T.duplicate`（ノート・コメントは持ち込まない。グラフは写す）、並べ替えは `T.keep_slides`、別の資料からの再掲は `T.import_slide`（大きさの異なる資料は比で換算する。グラフなど写せない関係がある図形は止まるので、画像にして貼るかを依頼者に聞く）
+   - 以前の資料と同じ内容の図・表は部品で組み直さず、`T.duplicate`・`T.import_slide` で写して題の頭に「（再掲）」を付ける（deck-outline の原則 38）。図形の文言・状態・色は変えず、古くなった箇所は依頼者に伝える。写した後に、元のページと並べた画像で同じかを見る。新しく組むときも同じ
 4. 差し替えの一覧の JSON を「旧の文言 → 新しい文言」で書き（形は `references/example-revise.py` の `changes`）、`uv run <スキル>/scripts/check_text.py --against <元の pptx> --changes <一覧.json> <新しい pptx>` で、元のページに差し替えを当てたものと新しいページの文言が一致することを検証する（一覧に無い変更と差し替えの漏れの両方が出る）。画像とパッケージの確認は新しく作るときと同じ。
 5. 最終版を保存したら、構成 md をその版に合わせる（deck-outline の決まり）。
 

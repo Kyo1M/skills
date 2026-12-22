@@ -4,7 +4,8 @@
 # ///
 """構成 md を読む。
 
-    uv run outline.py --check <構成 md>    # 読めなかった行・知らない欄・ID の重複を出し、1 つでもあれば失敗で止める
+    uv run outline.py --check <構成 md>    # 読めなかった行・知らない欄・ID の重複を出し、1 つでもあれば失敗で止める。
+                                          # 分量の上限（type-map.md）を超えた箇所も「分量」の行で出す（こちらは失敗にしない）
     uv run outline.py --dump <構成 md>     # ページごとに読んだ中身を出す
 
 build.py からは `pages = outline.read(path)` で読み、`page = outline.by_id(pages, "S3")` でページを取る。
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import re
 import sys
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -316,6 +318,173 @@ def read(path, warnings=None):
     return pages
 
 
+# 分量の上限（type-map.md の「分量の上限」、deck-outline の原則 51）
+MAX_ITEMS = 3              # セル・カード 1 つの項目数
+MAX_CARDS = 4              # 見出し帯カードの枚数
+MAX_COLS, MAX_ROWS = 4, 3  # マトリクスの列と行
+MAX_STEPS = 5              # ステップの工程
+MAX_FIG_POINTS = 5         # 図＋説明の右の枠の項目
+FIG_CHARS = 22             # 図＋説明の右の枠の 1 行
+MAX_TABLE_COLS, MAX_TABLE_ROWS = 5, 8   # 表（左端の列を含む列・見出しを除く行）
+MAX_LIST_COLS = 3          # 項目に属性を並べる一覧の表（左端の列を除く）
+MAX_BULLETS = 8            # 全幅の箇条書きの項目数
+MAX_LEAD = 3               # リード文の行数
+BULLET_CHARS = 45          # 全幅の箇条書きの 1 項目（読みやすさで決めた値。原則 39）
+# 列の数 → 1 行の全角の字数。本文の範囲 1728px・body 27px／table 24px・列の間と枠の内側の余白から出した値
+LINE_CHARS = {1: 45, 2: 28, 3: 18, 4: 13}
+STEP_CHARS = {3: 18, 4: 12, 5: 9}        # ステップ 1 つの 1 行（2 行まで）
+# 上限を点検しない型（図版指示の先頭の型の名前で見分ける）
+DENSITY_SKIP = ("表紙", "目次", "章扉", "ガント", "WBS", "進行表", "振り返り", "まとめ", "早見表", "スケジュール",
+                "ロードマップ", "お問い合わせ", "自己紹介", "推進体制", "KPI", "循環", "3 層", "2 軸", "判断の分岐", "業務の流れ")
+# セルに書くものの種類を表す見出し（見出しの全体で照合する）。マトリクスの行・列やカードの小見出しに 2 つ以上あれば、種類で分けている
+KIND_HEADS = {"課題", "対応する課題", "目指す状態", "目指す姿", "今の状態", "現状", "現状と課題", "しないこと",
+              "こちらからはしないこと", "進め方", "進めたいこと", "準備の例", "例", "伺いたいこと", "目的", "背景",
+              "効果", "期待する効果", "理由"}
+
+
+def _width(t):
+    """全角を 1、半角を 0.58 で数えた幅（parts.text_width と同じ数え方）"""
+    t = norm(t)
+    return sum(1 if unicodedata.east_asian_width(c) in ("W", "F", "A") else 0.58 for c in t)
+
+
+def _head(t):
+    return re.sub(r"[（(]案[）)]$", "", norm(t))
+
+
+def _is_note(t):
+    return bool(re.match(r"^(?:図の下の注|表の下の注|注|出典)[：:]", plain(t).strip()) or FIGURE.search(t))
+
+
+def _leaves(node):
+    """node の下の項目（小見出しを除き、入れ子の項目も数える）"""
+    out = []
+    for c in node.children:
+        if _is_note(c.text):
+            continue
+        if not c.children:
+            out.append(c)
+        else:
+            out += _leaves(c)
+    return out
+
+
+def _kind(pattern, blocks, has_subs):
+    """図版指示の型の名前から、点検する型を決める。読めなければボディの入れ子の形で決める"""
+    head = re.match(r"^\s*(?:\d+\s*)?([^（(。、,：:]*)", pattern or "").group(1)
+    if any(k in head for k in DENSITY_SKIP):
+        return "skip"
+    for key, kind in (("マトリクス", "matrix"), ("ステップ", "steps"), ("図＋説明", "figure"),
+                      ("見出し帯カード", "cards"), ("2 分割", "cards"), ("2分割", "cards"), ("提供価値", "cards"),
+                      ("箇条書き", "bullets")):
+        if key in (pattern or ""):
+            return kind
+    if head.startswith("表") or "比較表" in head:
+        return "table"
+    if has_subs:
+        return "matrix"
+    return "cards" if blocks else "bullets"
+
+
+def _axis_count(pattern, label):
+    """図版指示の「列＝A・B・C」から数を読む。読めなければ None"""
+    m = re.search(label + r"[＝=]([^、。）)]+)", pattern or "")
+    if not m or "→" in m.group(1) or "〜" in m.group(1):
+        return None
+    return len([x for x in re.split(r"[・／/]", m.group(1)) if x.strip()])
+
+
+def density(page):
+    """分量の上限を超えた箇所を (行番号, 内容) の並びで返す"""
+    out = []
+    if page.is_reuse:
+        return out
+    blocks = [n for n in page.body if n.children and not _is_note(n.text)]
+    loose = [n for n in page.body if not n.children and not _is_note(n.text)]
+    subs = [[c for c in b.children if c.children and not _is_note(c.text)] for b in blocks]
+    kind = _kind(page.pattern, blocks, any(subs))
+    if kind == "skip":
+        return out
+    if len(page.lead) > MAX_LEAD:
+        out.append((page.line, f"リード文が {len(page.lead)} 行（{MAX_LEAD} 行まで）"))
+
+    def items(name, its, chars, max_items=MAX_ITEMS, lines=1):
+        if len(its) > max_items:
+            out.append((its[0].line, f"「{name}」が {len(its)} 項目（{max_items} 項目まで）"))
+        for it in its:
+            w = _width(it.text)
+            if w > chars * lines:
+                out.append((it.line, f"1 項目が全角 {w:.1f} 字（この枠の幅で {lines} 行は {chars * lines} 字）: {plain(it.text)[:30]}"))
+
+    def kinds(names, where):
+        found = list(dict.fromkeys(x for x in names if _head(x) in KIND_HEADS))
+        if len(found) >= 2 and not re.search(r"見比べ|比較", page.pattern):
+            out.append((page.line, f"{where}に異なる種類の情報が並んでいる（{'／'.join(found)}）。方針・テーマ・分担のページなら、"
+                                   "セルに書くものを 1 種類にする（観点を見比べるページは除く）"))
+
+    for tb in page.tables:
+        if not tb:
+            continue
+        nc, nr = len(tb[0]), len(tb) - 1
+        cmax = MAX_COLS + 1 if kind == "matrix" else MAX_TABLE_COLS
+        if nc > cmax or nr > MAX_TABLE_ROWS:
+            out.append((page.line, f"表が {nc} 列 × {nr} 行（{cmax} 列・{MAX_TABLE_ROWS} 行まで）"))
+        elif kind != "matrix" and nc - 1 > MAX_LIST_COLS and not re.search(r"比較|突合", page.pattern):
+            out.append((page.line, f"表が左端の列のほかに {nc - 1} 列。項目に属性を並べる一覧なら {MAX_LIST_COLS} 列まで"
+                                   "（比較・突合の表は図版指示にそう書く）"))
+        kinds([norm(c) for c in tb[0][1:]], "表の列見出し")
+
+    if kind == "matrix" and blocks:
+        names = list(dict.fromkeys(norm(c.text) for ss in subs for c in ss))
+        bnames = [norm(b.text) for b in blocks]
+        na, nb = len(blocks), len(names)
+        ncol = _axis_count(page.pattern, "列")
+        if nb and ncol == na:
+            cols, rows = na, nb
+        elif nb and ncol == nb:
+            cols, rows = nb, na
+        elif nb:  # 向きが読めないときは厳しい側（多いほうを列）にする
+            cols, rows = max(na, nb), min(na, nb)
+        else:
+            cols, rows = na, 1
+        if cols > MAX_COLS or rows > MAX_ROWS:
+            out.append((page.line, f"マトリクスが {cols} 列 × {rows} 行（列 {MAX_COLS}・行 {MAX_ROWS} まで）"))
+        kinds(names, "行・列の見出し")
+        kinds(bnames, "行・列の見出し")
+        chars = LINE_CHARS.get(cols, 13)
+        for blk, ss in zip(blocks, subs):
+            direct = [c for c in blk.children if not c.children and not _is_note(c.text)]
+            if direct:
+                items(norm(blk.text), direct, chars)
+            for c in ss:
+                items(f"{norm(blk.text)}／{norm(c.text)}", _leaves(c), chars)
+    elif kind == "steps" and blocks:
+        if len(blocks) > MAX_STEPS:
+            out.append((page.line, f"ステップが {len(blocks)} 工程（{MAX_STEPS} 工程まで）"))
+        for blk in blocks:
+            items(norm(blk.text), _leaves(blk), STEP_CHARS.get(len(blocks), 9), lines=2)
+    elif kind == "cards" and blocks:
+        if len(blocks) > MAX_CARDS:
+            out.append((page.line, f"カードが {len(blocks)} 枚（{MAX_CARDS} 枚まで）"))
+        for blk, ss in zip(blocks, subs):
+            if ss:
+                out.append((blk.line, f"カード「{norm(blk.text)}」の中に小見出しがある（{'／'.join(norm(c.text) for c in ss)}）。"
+                                      "カードの中は箇条書きだけにする"))
+            items(norm(blk.text), _leaves(blk), LINE_CHARS.get(len(blocks), 13))
+    elif kind == "figure":
+        pts = [x for b in blocks for x in _leaves(b)] + loose
+        if pts:
+            items("右の枠", pts, FIG_CHARS, max_items=MAX_FIG_POINTS)
+    elif loose and not page.tables:
+        if len(loose) > MAX_BULLETS:
+            out.append((page.line, f"箇条書きが {len(loose)} 項目（{MAX_BULLETS} 項目まで）"))
+        for it in loose:
+            w = _width(it.text)
+            if w > BULLET_CHARS:
+                out.append((it.line, f"1 項目が全角 {w:.1f} 字（全幅で 1 行は {BULLET_CHARS} 字）: {plain(it.text)[:30]}"))
+    return out
+
+
 def _field_name(n):
     n = n.strip()
     n = re.sub(r"[（(].*[）)]$", "", n).strip()
@@ -347,7 +516,10 @@ def main(argv):
                 print(f"  図: {f}")
     for ln, s, why in warns:
         print(f"WARN {argv[1]}:{ln}: {why}: {s}")
-    print(f"{len(pages)} ページ、警告 {len(warns)} 件")
+    dens = [(p, ln, msg) for p in pages for ln, msg in density(p)]
+    for p, ln, msg in dens:
+        print(f"分量 {argv[1]}:{ln}: {p.sid}: {msg}")
+    print(f"{len(pages)} ページ、警告 {len(warns)} 件、分量 {len(dens)} 件（分量は失敗にしない。補足へ移すか、理由を伝える）")
     return 1 if (warns and argv[0] == "--check") else 0
 
 
