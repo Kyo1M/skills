@@ -1,6 +1,6 @@
 ---
 name: understand
-description: 完成した資料・分析（レポート・設計書・notebook・PDF）を、ユーザー自身が理解して人に説明できる状態まで対話で導くスキル。全体像から階層的に解説し、質問と想定回答の組の teach-back で理解を確認し、説明台本・用語と数式・想定問答（FAQ）を explainer として残す。共有前の理解の確認にも使う。置き場・名前・notebook の外に出してよい範囲は対象リポジトリの AGENTS.md / CLAUDE.md から読む。「この資料を理解したい」「説明できるようになりたい」「内容をかみ砕いて」「自分で説明できるようにしたい」「/understand」等のリクエスト時に起動。
+description: 完成した資料・分析（レポート・設計書・notebook・PDF）を、ユーザー自身が理解して人に説明できる状態まで対話で導くスキル。「この資料を理解したい」「説明できるようになりたい」「内容をかみ砕いて」「自分で説明できるようにしたい」「/understand」等のリクエスト時と、共有前の理解の確認で起動。説明台本・用語と数式・想定問答を explainer として残す。
 ---
 
 # understand — 資料を理解し、説明できるようにする
@@ -137,4 +137,4 @@ description: 完成した資料・分析（レポート・設計書・notebook�
 
 - `grill-me`: 対話の作法（1 問ずつ）
 - `analysis-notebook`: 回答検証チェックリスト、notebook の出力の読み方
-- `docx-export`: explainer やレポートを docx にする（Google Docs へは手でアップロード）
+- `docx-export`: explainer やレポートを docx にする（求められれば Google ドキュメントにして Drive に置く）

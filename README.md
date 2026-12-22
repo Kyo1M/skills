@@ -12,7 +12,7 @@
 | 各業務・案件リポジトリ | そのリポジトリの `.agents/skills/<name>/` に実体、`.claude/skills/<name>` は `../../.agents/skills/<name>` への symlink | そのリポジトリの規約に依存する skill |
 
 - Claude Code は `~/.claude/skills/`、Codex は `~/.agents/skills/` を読む。どちらにも実体を置かず、`scripts/link-skills.sh` が張る symlink だけを置く。`~/.codex/skills/` は Codex 側で非推奨なので使わない。
-- 同じ名前の skill は 1 つの実装だけ。リポジトリごとの違いは、そのリポジトリの CLAUDE.md / AGENTS.md に書き、skill が規約として読む。
+- 同じ名前の skill は 1 つの実装だけ。リポジトリごとの違いは、そのリポジトリの CLAUDE.md / AGENTS.md に書き、skill が規約として読む。例外として、ほかの人と共有するリポジトリには、このリポジトリの正本の写し（同期の手段を用意し、写しは直接直さない）か、そのリポジトリ用の版を置いてよい。Claude Code では `~/.claude/skills/` が優先されるので、このリポジトリのリンクがある手元では、写しもそのリポジトリ用の版も使われない。
 - claude.ai には自作 skill を置かない。claude.ai で有効な skill は `~/.claude/skills/synced/` に同期され、Claude Code に `anthropic-skills:<name>` として見える（Anthropic 製の docx・pptx 等もここに入る）。自作を上げると同名の別実体になるので、スマホや Chrome から使いたい skill が出たら、このリポジトリの正本を上げ直したうえで下の「claude.ai 専用」に記す。
 - skill が見えないときは symlink 切れを疑う: `scripts/link-skills.sh --check`
 - 使わなくなった skill は `archive/` へ `git mv` する（symlink の対象外。退避理由は `archive/README.md`）。
@@ -42,7 +42,7 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 | [brainstorming](./brainstorming/SKILL.md) | 対話で要件と設計を固め、`docs/superpowers/specs/` に設計書を書いて writing-plans へ渡す。superpowers 6.4.1（MIT、Jesse Vincent）から取り込み、他の superpowers skill への参照を外した |
 | [writing-plans](./writing-plans/SKILL.md) | 設計書から実装計画を作り、実行方法（サブエージェント／このセッション）を選んでもらう。superpowers 6.4.1（MIT）から取り込み |
 | [deck-outline](./deck-outline/SKILL.md) | 資料・スライドの「構成」を実装前に実文言の Markdown で設計する。入力メモのインベントリ化とトレーサビリティで、依頼者のメモの黙った省略を防ぐ。書き方原則の正本（`references/writing-principles.md`）と要約（常時適用の `writing-core.md`、資料・レポート用の `principles-digest.md`）もこの skill に置き、手直しされた最終版から原則を学ぶ手順もここにある |
-| [deck-pptx](./deck-pptx/SKILL.md) | 構成 md から、PowerPoint で直せる pptx を組む。同梱の事業用テンプレート（ロゴあり・ロゴなし）か前回の資料を土台にし、共通の部品（`scripts/parts.py`・`template.py`・`outline.py`）と資料ごとの短い `build.py` で組む。組むたびに構成 md との文言の照合（`check_text.py`）・折り返しの点検（`check_breaks.py`）・パッケージの確認（`check_package.py`）・全ページの画像化（`pptx_to_png.sh`）を通す。依頼者が手直しした pptx のコメントと直接の手直しの一覧（`review_edits.py`）と版上げも担う。図の案は渡すときに候補のページを提案するだけで、作るのは deck-infographic |
+| [deck-pptx](./deck-pptx/SKILL.md) | 構成 md から、PowerPoint で直せる pptx を組む。同梱の事業用テンプレート（ロゴあり・ロゴなし）か前回の資料を土台にし、共通の部品（`scripts/parts.py`・`template.py`・`outline.py`）と資料ごとの短い `build.py` で組む。組むたびに構成 md との文言の照合（`check_text.py`）・折り返しの点検（`check_breaks.py`）・パッケージの確認（`check_package.py`）・全ページの画像化（`pptx_to_png.sh`）を通す。依頼者が手直しした pptx のコメントと直接の手直しの一覧（`review_edits.py`）と版上げも担う。目指す姿・ロードマップ・段階・全体像のページは、頼まれなくても同じ回で deck-infographic に進んで図の案を追加し、それ以外は候補のページを提案する |
 | [deck-critique](./deck-critique/SKILL.md) | 資料（構成 md / 完成 pptx）を作成とは別の目で批評・推敲する。指摘リスト+修正案を返す（勝手に直さない） |
 | [deck-infographic](./deck-infographic/SKILL.md) | 完成済みの pptx に、ページごとのインフォグラフィック案を元のページの直後に追加した新しい版を作る。案のページはタイトル・リード・フッターを pptx の文字で残し、本文を図にする（箱・矢印・アイコンは PNG、図の中の文字は PowerPoint で直せるテキストボックスで、図と 1 つのグループ）。元のページは残し、採否は依頼者が選ぶ。図は SVG を Python で描き Chrome headless で PNG に書き出す（部品は `scripts/figlib.py`、書き出しは `scripts/render.sh`、pptx の組み立ては `scripts/build_deck.py`、例は `references/example-cycle.py`、型の選び方は `references/figure-types.md`） |
 | [meeting-minutes](./meeting-minutes/SKILL.md) | 対象 repo の CLAUDE.md / AGENTS.md と運用ガイドから出力先・命名・スキーマ・型・承認レベル・git 運用を読み取り、議事録を作る。規約にタスク台帳があれば、台帳追記と会議で報告された着手・完了の反映・重い決定だけの決定案・llms.txt・wiki 差分まで 1 回で行う（ID・状態・確認項目はガイドに従う。GitHub Issue 連携を定める repo では前回からの進捗とタスク登録の下書きも。Issue は読むだけ、`references/github-issue-sync.md`）。文字起こしがあれば議事録の要点を文字起こしと照合してから保存前の確認に進む。質問は日付と人物が分からないときと保存前の確認 1 回だけ |
@@ -84,7 +84,7 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 
 ```
 (論点が固まっていなければ) grill-me → deck-outline（構成 md） → deck-critique（構成 md の批評） → deck-pptx（PowerPoint で直せる pptx。できた pptx も deck-critique で批評できる）
-完成した pptx を図で分かりやすくしたいと頼まれたとき → deck-infographic（元のページの直後に、本文を図にした案のページを追加した新しい版。図の中の文字も PowerPoint で直せる）
+目指す姿・ロードマップ・段階・全体像のページがあるとき（頼まれなくても）と、図で分かりやすくしたいと頼まれたとき → deck-infographic（元のページの直後に、本文を図にした案のページを追加した新しい版。図の中の文字も PowerPoint で直せる）
 ```
 
 初稿の文章ルールは `deck-outline/references/principles-digest.md`（書き方原則の要約）。

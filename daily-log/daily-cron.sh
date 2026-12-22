@@ -6,7 +6,7 @@
 #   ./daily-cron.sh 2026-04-12   # 指定日
 #
 # Flow:
-#   1. collect-claude.sh と collect-linear.sh で生データ収集
+#   1. collect-claude.sh・collect-codex.sh・collect-linear.sh で生データ収集
 #   2. ~/Daily/YYYY/MM/.raw/YYYY-MM-DD.json に保存
 #   3. claude -p でテンプレート + 生データから Markdown を synthesis
 #   4. ~/Daily/YYYY/MM/YYYY-MM-DD.md に書き出し
@@ -79,12 +79,38 @@ fi
 
 TEMPLATE_CONTENT=$(cat "$SCRIPT_DIR/template.md")
 
+# ソースごとに上限を分ける（まとめて切ると、長い日に末尾の Linear から黙って落ちる）。
+# iconv は、切れ目で壊れた UTF-8 の文字を落とすため。
+clip() {
+  local json="$1" limit="$2" size
+  size=$(printf '%s' "$json" | wc -c)
+  if [ "$size" -le "$limit" ]; then
+    printf '%s' "$json"
+  else
+    { printf '%s' "$json" | head -c "$limit" | iconv -c -f UTF-8 -t UTF-8; } 2>/dev/null || true
+    printf '\n(長いため以降を省略。全文は %s)' "$RAW_FILE"
+  fi
+}
+CLAUDE_CLIPPED=$(clip "$CLAUDE_JSON" 60000)
+CODEX_CLIPPED=$(clip "$CODEX_JSON" 30000)
+LINEAR_CLIPPED=$(clip "$LINEAR_JSON" 30000)
+
 PROMPT=$(cat <<EOF
 以下は $DATE ($WEEKDAY 曜日) の作業データです。このデータを読んで、template.md の骨組みを埋めた完成版の Markdown を生成し、$OUT_FILE に書き出してください。
 
 ## 生データ (JSON)
 
-$(echo "$COMBINED" | head -c 60000)
+### claude
+
+$CLAUDE_CLIPPED
+
+### codex
+
+$CODEX_CLIPPED
+
+### linear
+
+$LINEAR_CLIPPED
 
 ## テンプレート (template.md)
 
@@ -103,10 +129,10 @@ $TEMPLATE_CONTENT
 - {{LINEAR_COUNT}} = $LINEAR_ISSUE_COUNT
 - {{SUMMARY}} は claude / codex / linear の 3 ソースから主要トピックを 3-5 行で要約
 - {{CLAUDE_SESSIONS}} はプロジェクトごとに H3 見出し + 箇条書き。最大 6 プロジェクトまで
-- {{CODEX_SESSIONS}} は Codex セッションを cwd ベースのプロジェクト名で H3 + 箇条書き。`event_count` / `first_ts` / `last_ts` から所要時間を出し、`tool_counts` の `exec_command` (Bash 相当) / `apply_patch` (Edit 相当) などを要約に使う。0 件なら「(なし)」
+- {{CODEX_SESSIONS}} は Codex セッションを cwd ベースのプロジェクト名で H3 + 箇条書き。\`event_count\` / \`first_ts\` / \`last_ts\` から所要時間を出し、\`tool_counts\` の \`exec_command\` (Bash 相当) / \`apply_patch\` (Edit 相当) などを要約に使う。0 件なら「(なし)」
 - {{LINEAR_ISSUES}} は identifier + title + state を箇条書き。0件なら「(なし)」
 - {{LINEAR_NOTES}} は自分のコメントをイシュー単位でまとめる。原文抜粋はしてよいが、それに加えて読み取れる気づき・判断・次のアクションを 1〜3 行添える（振り返りに有効な粒度で言語化されていれば OK）。書籍メモなら要点 + 「自分の仕事にどう効くか」、決定・完了系なら背景・判断理由・今後の留意点を推論で補う。0件なら「(なし)」
-- {{INSIGHTS}} は学びや気づきを 2-4 点。Claude セッションと Linear メモの両方から抽出する
+- {{INSIGHTS}} は学びや気づきを 2-4 点。claude / codex / linear の 3 ソースから抽出する
 - {{TODO}} は翌日に持ち越すタスク（未完了イシュー等から）
 - 図が有益な箇所は mermaid コードブロックを使ってよい
 - 検証されていない成果を数字で表示しない
