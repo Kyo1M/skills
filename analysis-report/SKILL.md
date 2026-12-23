@@ -33,7 +33,7 @@ description: 問いを軸にした分析 notebook の結論から、Markdown の
 | 項目 | 既定（規約に無いとき） |
 |---|---|
 | notebook の形式と出力の読み方 | marimo（出力は `__marimo__/session/`）。`analysis-notebook` の形式の references に従う |
-| レポートの読み手の型 | 聞く（クライアント向け → `references/reader-client.md`、研究者向け → `references/reader-researcher.md`）。答えは AGENTS.md に追記する案として出す |
+| レポートの読み手の型 | 聞く（クライアント向け → `references/reader-client.md`、研究者向け → `references/reader-researcher.md`）。答えは、案件固有の指示のファイル（`PROJECT.md` など）があればそこに、無ければ AGENTS.md に追記する案として出す |
 | 置き場・名前 | `docs/reports/YYYYMMDD_<name>/YYYYMMDD_<name>.md`、図は同じフォルダの `figs/` |
 | frontmatter | 無し。規約に必須の項目・種別の一覧があれば従う |
 | 検査のコマンド | 無し。規約に lint などがあれば保存後に通す |
