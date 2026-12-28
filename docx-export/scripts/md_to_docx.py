@@ -5,12 +5,13 @@
     python3 md_to_docx.py <md> --list
         画像の参照の一覧（番号・キャプション・パス・存在）を出す
     python3 md_to_docx.py <md> --out <docx> [--exclude 2 3] [--root <リポジトリの root>]
-                          [--style gdocs | --reference-doc <docx>] [--number-figures] [--no-borders]
+                          [--style gdocs | --reference-doc <docx>] [--number-figures] [--no-borders] [--table-width <twip>]
         docx を作り、見出し・表・画像の数を md と照合する
 
 - frontmatter は消す（Doc の表題が二重になるため）
 - 画像は `![cap](path)`（md のフォルダ基準）と `[FIG] path`（--root 基準、既定は git の root、git でなければ md のフォルダ）の 2 形式を読む
 - 表には罫線を直接付ける（--no-borders で付けない）
+- 表の列幅は、列の文字量に合わせて決める（--table-width で上限を変える）
 - --style gdocs は、書体を Arial 11pt・見出しを黒にした雛形を使う（Google ドキュメントの既定の見た目に寄せる）
 - --number-figures は、残した図（行に画像だけがあるもの）のキャプションの頭に「図1.」「図2.」…を付ける
 - 照合で数が合わなければ終了コード 1
@@ -18,11 +19,13 @@
 """
 
 import argparse
+import html
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import zipfile
 from pathlib import Path
 
@@ -30,7 +33,7 @@ FRONTMATTER = re.compile(r"\A---\n.*?\n---\n", re.S)
 MD_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 FIG_LINE = re.compile(r"^\[FIG\][ \t]+(\S+\.(?:png|jpe?g|gif|svg))[ \t]*$", re.M | re.I)
 HEADING = re.compile(r"^#{1,6} ", re.M)
-TABLE_SEPARATOR = re.compile(r"^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$", re.M)
+TABLE_SEPARATOR = re.compile(r"^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$", re.M)
 
 
 def strip_code_blocks(text: str) -> str:
@@ -101,6 +104,85 @@ def add_table_borders(docx: Path) -> None:
                 xml = re.sub(r"(<w:tblPr>(?:(?!</w:tblPr>).)*?<w:tblW [^>]*/>)", r"\1" + BORDERS, xml)
                 data = xml.encode()
             target.writestr(info, data)
+
+
+# 表の列幅。単位は twip（1/20 ポイント）。本文 11pt の全角 1 文字を 220 とする
+FULL_WIDTH_CHAR, CELL_PADDING, MIN_COLUMN = 220, 380, 900
+TABLE_WIDTH = {"gdocs": 14400, "pandoc": 9360}   # 表の幅の上限。ページ分けなしの Google ドキュメントは本文の幅より広くできる
+
+
+def _text_width(text: str) -> int:
+    return sum(FULL_WIDTH_CHAR if unicodedata.east_asian_width(c) in "WFA" else FULL_WIDTH_CHAR * 0.56 for c in text)
+
+
+def column_widths(rows, limit: int) -> list:
+    """列の文字量から幅を決める。収まるときは折り返さない幅にし、収まらないときは長い列だけを文字量の平方根の比で縮める"""
+    columns = list(zip(*rows))
+    # 長い見出し（全角 6 文字より長いもの）は 2 行に折り返す前提で数え、中身の短い列が見出しだけで広がらないようにする
+    head = [w if (w := _text_width(column[0])) <= 6 * FULL_WIDTH_CHAR else max(6 * FULL_WIDTH_CHAR, w * 0.6) for column in columns]
+    natural = [max(MIN_COLUMN, int(max([h, *(_text_width(c) for c in column[1:])])) + CELL_PADDING)
+               for h, column in zip(head, columns)]
+    if sum(natural) <= limit:
+        return natural
+    # 折り返しの無い短い列から順に幅を確定し、残りの幅を長い列で分ける
+    widths, rest, open_columns = [0] * len(natural), limit, sorted(range(len(natural)), key=lambda i: natural[i])
+    while open_columns:
+        first = open_columns[0]
+        if natural[first] > rest / len(open_columns):
+            break
+        widths[first] = natural[first]
+        rest -= natural[first]
+        open_columns.pop(0)
+    # 1 行の長さでなく列全体の文字量も見る（1 行だけ長い列に幅を取られないようにする）
+    weight = {i: (natural[i] * sum(_text_width(c) for c in columns[i]) / len(columns[i])) ** 0.25 for i in open_columns}
+    for i in open_columns:
+        widths[i] = int(rest * weight[i] / sum(weight.values()))
+    return widths
+
+
+def _cell_text(cell: str) -> str:
+    """セルの中で最も長い行の文字"""
+    lines = re.split(r"<w:br\s*/>|</w:p>", cell)
+    texts = [html.unescape("".join(re.findall(r"<w:t(?:\s[^>]*)?>([^<]*)</w:t>", line))) for line in lines]
+    return max(texts, key=_text_width)
+
+
+def set_column_widths(xml: str, limit: int) -> str:
+    """表の列幅を、列の文字量に合わせて書き込む（pandoc の既定は等幅か、md の区切り行のハイフンの数の比）"""
+    def resize(match: re.Match) -> str:
+        table = match.group(0)
+        rows = [re.findall(r"<w:tc>.*?</w:tc>", row, re.S) for row in re.findall(r"<w:tr[ >].*?</w:tr>", table, re.S)]
+        if not rows or len({len(row) for row in rows}) != 1 or "<w:gridSpan" in table:
+            return table   # 結合したセルのある表は触らない
+        widths = column_widths([[_cell_text(cell) for cell in row] for row in rows], limit)
+        grid = "<w:tblGrid>" + "".join(f'<w:gridCol w:w="{w}"/>' for w in widths) + "</w:tblGrid>"
+        table = re.sub(r"<w:tblGrid\s*/>|<w:tblGrid>.*?</w:tblGrid>", grid, table, count=1, flags=re.S)
+        table = re.sub(r"<w:tblW [^>]*/>", f'<w:tblW w:type="dxa" w:w="{sum(widths)}"/>', table, count=1)
+
+        def resize_row(row: re.Match) -> str:
+            remaining = iter(widths)
+
+            def resize_cell(cell: re.Match) -> str:
+                body = re.sub(r"<w:tcW [^>]*/>", "", cell.group(0))
+                width = f'<w:tcW w:w="{next(remaining)}" w:type="dxa"/>'
+                body = re.sub(r"<w:tcPr\s*/>", "<w:tcPr></w:tcPr>", body, count=1)
+                if "<w:tcPr>" in body:
+                    return body.replace("<w:tcPr>", "<w:tcPr>" + width, 1)
+                return body.replace("<w:tc>", f"<w:tc><w:tcPr>{width}</w:tcPr>", 1)
+
+            return re.sub(r"<w:tc>.*?</w:tc>", resize_cell, row.group(0), flags=re.S)
+
+        return re.sub(r"<w:tr[ >].*?</w:tr>", resize_row, table, flags=re.S)
+
+    return re.sub(r"<w:tbl>.*?</w:tbl>", resize, xml, flags=re.S)
+
+
+def rewrite_document(docx: Path, change) -> None:
+    with zipfile.ZipFile(docx) as source:
+        items = [(info, source.read(info.filename)) for info in source.infolist()]
+    with zipfile.ZipFile(docx, "w", zipfile.ZIP_DEFLATED) as target:
+        for info, data in items:
+            target.writestr(info, change(data.decode()).encode() if info.filename == "word/document.xml" else data)
 
 
 HEADING_SIZES = {"Title": 52, "Heading1": 40, "Heading2": 32, "Heading3": 28, "Heading4": 24,
@@ -179,6 +261,8 @@ def main() -> int:
                         help="gdocs: Arial 11pt・黒の見出しの雛形を使う（--reference-doc と併用しない）")
     parser.add_argument("--number-figures", action="store_true", help="画像のキャプションの頭に 図N. を付ける")
     parser.add_argument("--no-borders", action="store_true", help="表に罫線を付けない（--reference-doc の書式に任せるとき）")
+    parser.add_argument("--table-width", type=int, default=None,
+                        help="表の幅の上限（twip。既定は --style gdocs で 14400、ほかは 9360）。-1 で列幅を変えない")
     args = parser.parse_args()
 
     md_path = Path(args.md).resolve()
@@ -226,6 +310,9 @@ def main() -> int:
         subprocess.run(command, check=True)
         if not args.no_borders:
             add_table_borders(out)
+        table_width = args.table_width or TABLE_WIDTH["pandoc" if args.reference_doc else args.style]
+        if table_width > 0:
+            rewrite_document(out, lambda xml: set_column_widths(xml, table_width))
         roundtrip = subprocess.run(
             ["pandoc", str(out), "-t", "gfm"], check=True, capture_output=True, text=True
         ).stdout

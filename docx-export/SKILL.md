@@ -18,7 +18,7 @@ description: リポジトリの Markdown（分析レポート・explainer・メ�
 ## 前提
 
 - pandoc（`brew install pandoc`）
-- 変換は `scripts/md_to_docx.py`、Google ドキュメントへは `scripts/docx_to_gdocs.py`（どちらも標準ライブラリと pandoc だけで動く）
+- 変換は `scripts/md_to_docx.py`、Google ドキュメントへは `scripts/docx_to_gdocs.py`、2 つの docx の文言の比較と赤字は `scripts/docx_diff.py`（どれも標準ライブラリと pandoc だけで動く）
 - Google ドキュメントにするときだけ、Google の API のアクセストークンが要る。次のどちらか
   - gog（Google Workspace CLI）に、フォルダが見えるアカウントを登録する: `gog auth add <email> --services drive,docs`。`!` で実行すると入力を受けないので、そのときは `--remote --step 1` で URL を出し、ユーザーがブラウザで許可したリダイレクトの URL を `--remote --step 2 --auth-url <URL>` に渡す。gog の OAuth アプリがテスト中なら、そのアカウントを Google Cloud Console のテストユーザーに追加する
   - アクセストークンを出す任意のコマンド（`--token-cmd`。例: `gcloud auth print-access-token`。スコープに drive と documents が要る）
@@ -59,6 +59,7 @@ description: リポジトリの Markdown（分析レポート・explainer・メ�
    - `![cap](path)` の画像は、キャプションが図の下に付く
    - 表には罫線を直接付ける（pandoc の既定では罫線が無く、Google Docs でも罫線なしになるため）
    - 手順 7 で Google ドキュメントにするときは `--style gdocs` を付ける。pandoc の既定の雛形の書体を Arial 11pt に、見出しを黒に、和文の言語を日本語にして使う（Google ドキュメントの既定の見た目に寄せる。コードの等幅とリンクの色は残す）
+   - 表の列幅は、列の文字量に合わせて決める。短い列は折り返さない幅にし、残りを文の長い列で分ける。幅の上限は `--style gdocs` で 14400 twip（ページ分けなしなので本文の幅より広くてよい）、ほかは 9360 twip。`--table-width` で変え、`-1` で列幅を変えない
    - `--number-figures` は、行に画像だけがある図のキャプションの頭に「図1.」を付ける（文中の画像は数えない）
 
 5. **照合する**。スクリプトが見出し・表・画像の数を md と docx で比べて表で出す。不一致があれば終了コード 1 になる。不一致のときは完了とせず、何が合わないかを報告する
@@ -108,6 +109,23 @@ description: リポジトリの Markdown（分析レポート・explainer・メ�
       - 照合: 見出し・表・画像の数が docx と一致
       ```
 
+## 共有した文書の版を上げるとき
+
+共有した後の文書には、コメントのほかに直接編集が入っていることがある。コメントだけを読んで md から次の版を作ると、直接編集が元に戻る。**作り直し・差し替え・新しい版のどれでも、先に両方を取り込む。**
+
+1. いまの Google ドキュメントを docx で書き出し、コメントも取る（gog なら `gog docs export <ID> --format docx --out <いまの.docx>` と `gog drive comments list <ID> -j`）
+2. 前の版の md から docx を作り、いまの docx と比べる
+
+   ```sh
+   python3 <このスキルのフォルダ>/scripts/docx_diff.py <md から作った.docx> <いまの.docx>
+   ```
+
+3. 出た違いを前の版の md に取り込み、もう一度比べて、違いが無くなったことを確認してコミットする。コメントの反映は、この md を土台にする
+4. 直接編集とコメントから、次からも使える書き方（何を足し、何を削ったか）を取り出し、書き方の決まりに反映する
+5. 直接編集の文面は尊重する。事実と合わなくなる箇所・誤字だけを直し、直した箇所を報告する
+6. 打ち合わせ用に変更箇所を赤字にするときは、いまの docx と新しい docx を `docx_diff.py <いまの.docx> <新しい.docx> --mark <赤字.docx>` に渡し、赤字の docx を上げる。前の版の文書は残す
+7. 赤字と変更の要約は、前の版を見た人が確認する文書だけに付ける。前の版を見ていない相手に渡す文書は、赤字・変更の要約を入れずに別に作り（文書名の版の番号は、版の管理のために残す）、その文書だけで理解できるようにする。md の相対リンクは変換すると開けないので、URL に直してから上げる
+
 ## エラーのときの扱い
 
 | 種別 | エラー | 対応 |
@@ -122,6 +140,6 @@ description: リポジトリの Markdown（分析レポート・explainer・メ�
 ## 注意
 
 - docx はリポジトリにコミットしない（正本は md）。規約が置き場を決めていなければリポジトリの外に置く
-- Google Docs に変換した後に直したくなったら、md を直して docx を作り直し、`--replace` で同じ文書に差し替える。Google Docs 側だけを直すと、正本とずれる（差し替えると Google Docs 側の手直しは消える）。`--replace` の前に、Google Docs 側で手直ししていないかをユーザーに聞く。手直しがあれば、md に取り込んでから差し替えるか、別の文書にするかを決めてもらう
+- Google Docs に変換した後に直したくなったら、md を直して docx を作り直し、`--replace` で同じ文書に差し替える。Google Docs 側だけを直すと、正本とずれる（差し替えると Google Docs 側の手直しは消える）。`--replace` の前に、上の「共有した文書の版を上げるとき」の 1〜3 で手直しの有無を自分で調べ、あれば md に取り込む
 - アカウント・フォルダ ID はスキルに書かず、対象リポジトリの規約に書く
 - md の数式は pandoc が Word の数式に変換する。Google ドキュメントへの変換で崩れることがあるので、数式の多いレポートは変換後に目で確認する
