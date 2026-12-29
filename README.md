@@ -53,6 +53,7 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 | [analysis-report](./analysis-report/SKILL.md) | 分析レポートを Markdown で作る（md が正本）。notebook のまとめ表と回答を一次ソースにし、答えていないことを補わない。読み手の型はクライアント向け・研究者向け（`references/reader-*.md`）。置き場・notebook の外に出してよい範囲は対象 repo の AGENTS.md / CLAUDE.md から読む |
 | [understand](./understand/SKILL.md) | 完成した資料・分析を、ユーザーが説明できるところまで対話で理解させる。質問と想定回答の組の teach-back で確認し、説明台本・用語と数式・FAQ を explainer として残す。共有前の理解の確認にも使う |
 | [dashboard-review](./dashboard-review/SKILL.md) | ダッシュボードを作る・直す・共有する前の点検。過去に受けた指摘のチェックリスト（`references/checklist.md`）を当て、画面の数字と元データの突き合わせ・画面の行き来・幅ごとの表示・前の版にあった機能の抜けを操作して確認する。確認用のコードは対象 repo に置く。新しい指摘はチェックリストに追記する |
+| [tool-design](./tool-design/SKILL.md) | 業務で使うツール・画面を、実装の前に「誰のどの判断に使うか」から設計する。課題・見る人・判断を 1 枚に固定し、一般的なツールとの違い → 情報の構造 → 画面案の順に決め、節目ごとに課題からのずれを点検する。たたきの版で、使いながら直す |
 | [docx-export](./docx-export/SKILL.md) | md を画像を埋め込んだ docx にする（pandoc、`scripts/md_to_docx.py`）。frontmatter を除き、表に罫線を付け、見出し・表・画像の数を照合する。求められれば Google ドキュメントにして Drive のフォルダに置き、ページ分けなしにする（`scripts/docx_to_gdocs.py`。認証は gog か任意のトークンのコマンド、作り直しは同じ URL に差し替え） |
 | [worklog](./worklog/SKILL.md) | Claude Code / Codex のログからプロジェクト・案件ごとの稼働時間をバーで見せ、作業内容を要約する。数字は `worklog` CLI(`~/Developer/claude-worklog`、GitHub Kyo1M/claude-worklog)が出し、skill は素材を読んで要約・稼働報告の下書きを書く |
 
