@@ -128,13 +128,13 @@ def lines(x, y, rows, size, color=INK, weight=300, anchor="start", lh=None):
     return out
 
 
-DEFS = """<defs>
+DEFS = f"""<defs>
 <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-  <path d="M0 0 L10 5 L0 10 z" fill="#0035B4"/></marker>
+  <path d="M0 0 L10 5 L0 10 z" fill="{BLUE}"/></marker>
 <marker id="ahs" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-  <path d="M0 0 L10 5 L0 10 z" fill="#0035B4"/></marker>
+  <path d="M0 0 L10 5 L0 10 z" fill="{BLUE}"/></marker>
 <marker id="ahg" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-  <path d="M0 0 L10 5 L0 10 z" fill="#6B737B"/></marker>
+  <path d="M0 0 L10 5 L0 10 z" fill="{GRAY}"/></marker>
 </defs>"""
 
 # 矢印の線種（作業の順序・情報の参照と更新・改善の戻し先）

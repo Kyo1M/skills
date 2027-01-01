@@ -15,6 +15,7 @@ from pathlib import Path
 
 SKILL = Path(os.environ.get("DECK_PPTX", Path.home() / ".claude/skills/deck-pptx"))
 sys.path.insert(0, str(SKILL / "scripts"))
+from pptx.enum.shapes import MSO_SHAPE  # noqa: E402
 import outline  # noqa: E402
 import parts as P  # noqa: E402
 import template as T  # noqa: E402
@@ -69,14 +70,21 @@ note_text = p.body[1].text.split("：", 1)[1]
 note_y = P.note(s, [note_text])
 P.figure_page(s, fig, head, [c.text for c in p.body[0].children], area=(x, y, w, note_y - y - 16))
 
-# S5 4 ステップ（主体付きのステップノード列）
+# S5 図解（流れ）。円と矢印を主役にし、説明を箱に入れない（図を本文にするページの組み方。原則 106）
 p = pages["S5"]
 s = T.new_slide(prs, "03", p.title, p.lead)
-nodes = []
-for n in p.body:
+x, y, w, h = T.body_area(s)
+step, r, cy = w / len(p.body), 84, y + 190
+for i, n in enumerate(p.body):
     owner, hd = split_head(n.text)
-    nodes.append(dict(owner=owner, head=hd, items=[c.text for c in n.children], emph=(owner == "AI")))
-P.steps(s, nodes, area=T.body_area(s))
+    cx, ai = x + step * (i + 0.5), owner == "AI"  # ヒトは塗り、AI は白抜き
+    P.rect(s, cx - r, cy - r, 2 * r, 2 * r, fill="white" if ai else "accent", line="accent", lw=3,
+           shape=MSO_SHAPE.OVAL, paras=[owner], size="head", color="accent" if ai else "white", bold=True, align="center")
+    if i + 1 < len(p.body):
+        P.arrow(s, cx + r + 16, cy, cx + step - r - 16, cy)
+    P.text(s, cx - step / 2 + 8, cy + r + 32, step - 16, 48, [hd], size="body", bold=True, align="center")
+    P.text(s, cx - step / 2 + 8, cy + r + 84, step - 16, 90, [c.text for c in n.children], size="table",
+           color="sub", align="center")
 
 # S6 マトリクス（行＝目指す姿・今の状態、列＝工程、最後の列は成果）
 p = pages["S6"]
