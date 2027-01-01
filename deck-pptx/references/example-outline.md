@@ -1,6 +1,6 @@
 # 社内ナレッジ検索ツール導入のご提案 構成案
 
-架空のテーマの構成 md。`example-build.py` の入力で、selftest がこの md から pptx を組み、文言を照合する。粒度と書き方の見本は deck-outline の `references/output-template.md`。
+架空のテーマの、提案資料の構成 md（図解のページは図を本文にする。定例などで図の案を並べるページの書き方は `output-template.md`）。`example-build.py` の入力で、selftest がこの md から pptx を組み、文言を照合する。粒度と書き方の見本は deck-outline の `references/output-template.md`。
 
 ## 1. この資料で伝えたいこと
 > 問い合わせ対応の速さと正確さは「探せるか」で決まる。散らばった社内ナレッジを横断して検索できる仕組みを入れ、一次回答を出すまでの時間を縮める。

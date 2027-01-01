@@ -488,7 +488,7 @@ def main():
     ap.add_argument("--label", default="前のページの差し替え候補",
                     help="フッターのページ番号の枠に入れる文字（{page} で元の pptx での並び順を入れられる）")
     ap.add_argument("--name", default="図の案",
-                    help="貼る図の図形名と代替テキスト。新しく組む資料で図を本文にするときは「図解」にする")
+                    help="貼る図の図形名と代替テキスト。提案資料で図を本文にするときは「図解」にする")
     ap.add_argument("--report", help="組み立ての記録 JSON（既定は --meta の build-report.json）")
     ap.add_argument("--body-top", type=float, default=240, help="外す本文の図形の上端の下限（px）")
     ap.add_argument("--body-bottom", type=float, default=990, help="外す本文の図形の上端の上限（px。フッターより上）")

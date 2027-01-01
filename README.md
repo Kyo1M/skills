@@ -42,9 +42,9 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 | [brainstorming](./brainstorming/SKILL.md) | 対話で要件と設計を固め、`docs/superpowers/specs/` に設計書を書いて writing-plans へ渡す（設計書でファイル・テスト・完了条件まで決まっていれば、計画を省いて実装に進む）。superpowers 6.4.1（MIT、Jesse Vincent）から取り込み、他の superpowers skill への参照を外した |
 | [writing-plans](./writing-plans/SKILL.md) | 設計書から実装計画を作り、実行方法（サブエージェント／このセッション）を選んでもらう。superpowers 6.4.1（MIT）から取り込み |
 | [deck-outline](./deck-outline/SKILL.md) | 資料・スライドの「構成」を実装前に実文言の Markdown で設計する。提案資料と、考え方・全体像を伝えるページは、見せる絵と言いたいこと 1 文を文言より先に決める。入力メモのインベントリ化とトレーサビリティで、依頼者のメモの黙った省略を防ぐ。書き方原則の正本（`references/writing-principles.md`）と要約（常時適用の `writing-core.md`、資料・レポート用の `principles-digest.md`）もこの skill に置き、手直しされた最終版から原則を学ぶ手順もここにある |
-| [deck-pptx](./deck-pptx/SKILL.md) | 構成 md から、PowerPoint で直せる pptx を組む。同梱の事業用テンプレート（ロゴあり・ロゴなし）か前回の資料を土台にし、共通の部品（`scripts/parts.py`・`template.py`・`outline.py`）と資料ごとの短い `build.py` で組む。組むたびに構成 md との文言の照合（`check_text.py`）・折り返しの点検（`check_breaks.py`）・パッケージの確認（`check_package.py`）・全ページの画像化（`pptx_to_png.sh`）を通す。依頼者が手直しした pptx のコメントと直接の手直しの一覧（`review_edits.py`）と版上げも担う。考え方・全体像を伝えるページは図を本文にして組む（書き方原則 106。部品に無い形は deck-infographic の図で描く） |
+| [deck-pptx](./deck-pptx/SKILL.md) | 構成 md から、PowerPoint で直せる pptx を組む。同梱の事業用テンプレート（ロゴあり・ロゴなし）か前回の資料を土台にし、共通の部品（`scripts/parts.py`・`template.py`・`outline.py`）と資料ごとの短い `build.py` で組む。組むたびに構成 md との文言の照合（`check_text.py`）・折り返しの点検（`check_breaks.py`）・パッケージの確認（`check_package.py`）・全ページの画像化（`pptx_to_png.sh`）を通す。依頼者が手直しした pptx のコメントと直接の手直しの一覧（`review_edits.py`）と版上げも担う。提案資料の考え方・全体像を伝えるページは図を本文にして組み、定例などは表・カードのページの直後に図の案を並べる（資料の種類ごとの組み方は書き方原則 106 の表） |
 | [deck-critique](./deck-critique/SKILL.md) | 資料（構成 md / 完成 pptx）を作成とは別の目で批評・推敲する。指摘リスト+修正案を返す（勝手に直さない） |
-| [deck-infographic](./deck-infographic/SKILL.md) | 完成済みの pptx に、ページごとのインフォグラフィック案を元のページの直後に追加した新しい版を作る。案のページはタイトル・リード・フッターを pptx の文字で残し、本文を図にする（箱・矢印・アイコンは PNG、図の中の文字は PowerPoint で直せるテキストボックスで、図と 1 つのグループ）。元のページは残し、採否は依頼者が選ぶ。deck-pptx が新しく組む図解のページでは、案を並べず、図を本文にする。図は SVG を Python で描き Chrome headless で PNG に書き出す（部品は `scripts/figlib.py`、書き出しは `scripts/render.sh`、pptx の組み立ては `scripts/build_deck.py`、例は `references/example-cycle.py`、型の選び方は `references/figure-types.md`） |
+| [deck-infographic](./deck-infographic/SKILL.md) | 完成済みの pptx に、ページごとのインフォグラフィック案を元のページの直後に追加した新しい版を作る。案のページはタイトル・リード・フッターを pptx の文字で残し、本文を図にする（箱・矢印・アイコンは PNG、図の中の文字は PowerPoint で直せるテキストボックスで、図と 1 つのグループ）。元のページは残し、採否は依頼者が選ぶ。提案資料の図解のページでは、案を並べず、図を本文にする。図は SVG を Python で描き Chrome headless で PNG に書き出す（部品は `scripts/figlib.py`、書き出しは `scripts/render.sh`、pptx の組み立ては `scripts/build_deck.py`、例は `references/example-cycle.py`、型の選び方は `references/figure-types.md`） |
 | [meeting-minutes](./meeting-minutes/SKILL.md) | 対象 repo の CLAUDE.md / AGENTS.md と運用ガイドから出力先・命名・スキーマ・型・承認レベル・git 運用を読み取り、議事録を作る。規約にタスク台帳があれば、台帳追記と会議で報告された着手・完了の反映・重い決定だけの決定案・llms.txt・wiki 差分まで 1 回で行う（ID・状態・確認項目はガイドに従う。GitHub Issue 連携を定める repo では前回からの進捗とタスク登録の下書きも。Issue は読むだけ、`references/github-issue-sync.md`）。文字起こしがあれば議事録の要点を文字起こしと照合してから保存前の確認に進む。質問は日付と人物が分からないときと保存前の確認 1 回だけ |
 | [table-definition](./table-definition/SKILL.md) | 対象 repo の CLAUDE.md / AGENTS.md と運用ガイドから置き場と型を読み、定義書（Excel・DDL・ヘッダ）や口頭説明から 1 論理テーブル 1 YAML（粒度・キー・列・関係・注意点）と wiki「データ」表を作る。置き場が無い repo では `docs/tables/` を承認後に新設する。値・ID・件数は書かない。型の既定は `references/table-schema.md` |
 | [metric-definition](./metric-definition/SKILL.md) | 対象 repo の CLAUDE.md / AGENTS.md と運用ガイドから置き場と型を読み、既存の SQL・指標定義書・分析設計や口頭説明から 1 指標 1 YAML（式・分子と分母・母集団・束ね方・区分・突き合わせの結果）と wiki「用語」表の行を作る。SQL ごとの取り方の割れを並べて正を決めてもらう。置き場が無い repo では `docs/metrics/` を承認後に新設する。値・ID・件数は書かない。型の既定は `references/metric-schema.md` |
@@ -82,8 +82,8 @@ Claude Code と Codex を再起動して認識を確認したら、`git add` & c
 **資料作成レーン**:
 
 ```
-(論点が固まっていなければ) grill-me → deck-outline（構成 md。提案資料は、骨組みの合意で見本の 2 ページを deck-pptx で先に組んで見せる） → deck-critique（構成 md の批評） → deck-pptx（PowerPoint で直せる pptx。図解のページは図を本文にして組む。できた pptx も deck-critique で批評できる）
-前からある資料に、表・カードで組んだ目指す姿・ロードマップ・段階・全体像のページがあるとき（頼まれなくても）と、図で分かりやすくしたいと頼まれたとき → deck-infographic（元のページの直後に、本文を図にした案のページを追加した新しい版。図の中の文字も PowerPoint で直せる）
+(論点が固まっていなければ) grill-me → deck-outline（構成 md。提案資料は、骨組みの合意で見本の 2 ページを deck-pptx で先に組んで見せる） → deck-critique（構成 md の批評） → deck-pptx（PowerPoint で直せる pptx。提案資料の図解のページは図を本文にして組む。できた pptx も deck-critique で批評できる）
+定例・前からある資料・そのほかの新しい資料で、目指す姿・全体像・段階・ロードマップのページを表・カードで組んだとき（頼まれなくても。書き方原則 106 の表）と、図で分かりやすくしたいと頼まれたとき → deck-infographic（元のページの直後に、本文を図にした案のページを追加した新しい版。図の中の文字も PowerPoint で直せる）
 ```
 
 初稿の文章ルールは `deck-outline/references/principles-digest.md`（書き方原則の要約）。

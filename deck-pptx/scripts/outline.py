@@ -376,6 +376,7 @@ def _leaves(node):
 
 def _kind(pattern, blocks, has_subs):
     """図版指示の型の名前から、点検する型を決める。読めなければボディの入れ子の形で決める"""
+    pattern = re.split(r"図の案", pattern or "")[0]  # 後ろに並べる図の案の形は、このページの型ではない
     head = re.match(r"^\s*(?:\d+\s*)?([^（(。、,：:]*)", pattern or "").group(1)
     if any(k in head for k in DENSITY_SKIP):
         return "skip"

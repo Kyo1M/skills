@@ -22,7 +22,10 @@ ok "構成 md を読めた"
 printf '#### S1 全体像\n- **リード文**:\n  - 1行目\n  - 2行目\n  - 3行目\n- **ボディ**:\n  - **土台**\n    - 図の中に置くには長すぎる説明の文をここに書いておく\n- **図版指示**: 図解（層：下＝土台、上＝作業）\n' >"$tmp/pic.md"
 run ../scripts/outline.py --check "$tmp/pic.md" >"$tmp/pic.txt" || ng "図解のページの分量の点検"
 grep -q "リード文が 3 行（2 行まで）" "$tmp/pic.txt" && grep -q "1 行は 18 字" "$tmp/pic.txt" || { cat "$tmp/pic.txt"; ng "図解のページの分量の上限が出ない"; }
-ok "図解のページの分量の上限を点検できた"
+# 図の案を並べるページ（定例など）は、表・カードの型の上限で点検する（図の案の形の名前に引かれない）
+printf '#### S1 ロードマップ\n- **リード文**: 1行目\n- **ボディ**:\n  - **今期**\n    - 列が二つのカードなら二十八字まで書ける説明の文\n  - **来期**\n    - 説明\n- **図版指示**: カードの列。図の案：循環とマトリクスの図解\n' >"$tmp/alt.md"
+run ../scripts/outline.py --check "$tmp/alt.md" | grep -q "分量 0 件" || ng "図の案を並べるページの分量の点検"
+ok "図解のページと、図の案を並べるページの分量の上限を点検できた"
 printf '#### S1 回答の質をそろえる難しさ\n- **kicker**: 経験を力につなげる\n- **リード文**: 負担が増えていると考えています。\n- **ボディ**:\n  - 手順が部署に説明されている\n' >"$tmp/ai.md"
 run ../scripts/check_ai_like.py "$tmp/ai.md" >"$tmp/ai.txt" || ng "AI っぽい文の候補（構成 md）"
 for w in '  S1  回答の質をそろえる難しさ' '[つなげ]' '[と考えています]' '[されてい]'; do grep -qF -- "$w" "$tmp/ai.txt" || ng "AI っぽい文の候補が出ない: $w"; done
@@ -118,11 +121,19 @@ if [ -d "$IG" ]; then
   run "$IG/scripts/build_deck.py" "$tmp/unbranded.pptx" "$tmp/ig/out.pptx" --figures "$tmp/ig/inputs" --meta "$tmp/ig/source" \
     --body-top 380 --lead-y 255 270 --title-y 100 110 --footer-name "" >/dev/null || ng "図の案の組み立て"
   run ../scripts/check_package.py "$tmp/ig/out.pptx" >/dev/null || ng "図の案のパッケージ"
+  # 定例など: 元のページを残し、直後に図の案が並ぶ
+  uv run -q --with python-pptx python - "$tmp/unbranded.pptx" "$tmp/ig/out.pptx" <<'PY' || ng "元のページと図の案の並び"
+import sys
+from pptx import Presentation
+a, b = ([[sh.name for sh in s.shapes] for s in Presentation(p).slides] for p in sys.argv[1:])
+assert len(b) == len(a) + 1 and b[:8] == a[:8] and b[9:] == a[8:], "元のページが変わった"
+assert any(n.startswith("図の案") for n in b[8]), "元のページの直後に図の案が無い"
+PY
   texts="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["figures"][0]["editableTexts"])' "$tmp/ig/source/build-report.json")"
   [ "$texts" -gt 0 ] || ng "図の文字が pptx の文字になっていない"
   multi="$(python3 -c 'import json,sys; print(sum(1 for t in json.load(open(sys.argv[1]))["texts"] if len(t.get("lines") or []) > 1))' "$tmp/ig/source/fig01_cycle.json")"
   [ "$multi" -gt 0 ] || ng "lines() で描いた複数行が 1 つのテキストボックスになっていない"
-  # 新しく組む資料の図解のページ: S8 の文言で描いた図に差し替え、元のページを外して、構成 md と照合する（deck-infographic の手順）
+  # 提案資料の図解のページ: S8 の文言で描いた図に差し替え、元のページを外して、構成 md と照合する（deck-infographic の手順）
   mkdir -p "$tmp/pic/source" "$tmp/pic/inputs"
   cp "$IG/scripts/figlib.py" "$tmp/pic/source/"
   cat >"$tmp/pic/source/fig01_cycle.py" <<'PY'
