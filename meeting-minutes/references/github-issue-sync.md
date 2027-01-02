@@ -6,13 +6,13 @@
 
 ```bash
 gh issue list --repo <org>/<repo> --state all --search "updated:>=<前回会議日>" --limit 100 \
-  --json number,title,state,closedAt,createdAt,url
+  --json number,title,state,stateReason,closedAt,createdAt,url
 gh issue view <n> --repo <org>/<repo> --json title,body,state,assignees,comments   # 動いた Issue ごと
 ```
 
 | 群 | 判定 |
 |---|---|
-| 完了 | 前回会議日以降に closed（`closedAt`）。not planned で閉じたものは「（見送り）」 |
+| 完了 | 前回会議日以降に closed（`closedAt`）。`stateReason` が `NOT_PLANNED` のものは「（見送り）」 |
 | 更新 | open のまま、前回会議日以降に作られたコメントがある（`comments[].createdAt`） |
 | 新規 | 前回会議日以降に作られ（`createdAt`）、台帳に ID が無い。親が登録済みの Issue なら親ごとに畳む |
 
@@ -38,4 +38,4 @@ query { organization(login: "<org>") { projectV2(number: <number>) {
       ... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { name } } } } } } } } } }'
 ```
 
-台帳への写し: Status が Todo → `登録済み`、In Progress → `進行中`、closed → `完了`（完了節へ、完了日 = closedAt）。担当は assignee（wiki「メンバー」行の `名前: GitHub ID` で表示名に戻す）。期限は Project の日付フィールド（無ければ Issue の値のまま）。
+台帳への写し: Status が Todo → `登録済み`、In Progress → `進行中`、closed → `完了`（完了節へ、完了日 = closedAt。`NOT_PLANNED` はガイドの見送りの書き方にする）。担当は assignee（wiki「メンバー」行の `名前: GitHub ID` で表示名に戻す）。期限は Project の日付フィールド（無ければ Issue の値のまま）。
