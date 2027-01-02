@@ -20,6 +20,7 @@ build.py からは `pages = outline.read(path)` で読み、`page = outline.by_i
 """
 from __future__ import annotations
 
+import math
 import re
 import sys
 import unicodedata
@@ -329,6 +330,10 @@ MAX_TABLE_COLS, MAX_TABLE_ROWS = 5, 8   # 表（左端の列を含む列・見�
 MAX_LIST_COLS = 3          # 項目に属性を並べる一覧の表（左端の列を除く）
 MAX_BULLETS = 8            # 全幅の箇条書きの項目数
 MAX_LEAD = 3               # リード文の行数
+MAX_PIC_PARTS = 6          # 図解の要素の数（中心・土台を含む。原則 106）
+PIC_CHARS = 18             # 図解の中の 1 項目の 1 行
+MAX_PIC_LEAD = 2           # 図解のページのリード文の行数（言いたいこと 1 文＋理由。議論のページは相談の文で 1 行増やせる）
+LEAD_CHARS = 61            # リード文の 1 行（幅 1728px・28px）
 BULLET_CHARS = 45          # 全幅の箇条書きの 1 項目（読みやすさで決めた値。原則 39）
 # 列の数 → 1 行の全角の字数。本文の範囲 1728px・body 27px／table 24px・列の間と枠の内側の余白から出した値
 LINE_CHARS = {1: 45, 2: 28, 3: 18, 4: 13}
@@ -371,9 +376,12 @@ def _leaves(node):
 
 def _kind(pattern, blocks, has_subs):
     """図版指示の型の名前から、点検する型を決める。読めなければボディの入れ子の形で決める"""
+    pattern = re.split(r"図の案", pattern or "")[0]  # 後ろに並べる図の案の形は、このページの型ではない
     head = re.match(r"^\s*(?:\d+\s*)?([^（(。、,：:]*)", pattern or "").group(1)
     if any(k in head for k in DENSITY_SKIP):
         return "skip"
+    if head.startswith("図解"):
+        return "picture"
     for key, kind in (("マトリクス", "matrix"), ("ステップ", "steps"), ("図＋説明", "figure"),
                       ("見出し帯カード", "cards"), ("2 分割", "cards"), ("2分割", "cards"), ("提供価値", "cards"),
                       ("箇条書き", "bullets")):
@@ -405,8 +413,12 @@ def density(page):
     kind = _kind(page.pattern, blocks, any(subs))
     if kind == "skip":
         return out
-    if len(page.lead) > MAX_LEAD:
-        out.append((page.line, f"リード文が {len(page.lead)} 行（{MAX_LEAD} 行まで）"))
+    n_lead, max_lead = len(page.lead), MAX_LEAD
+    if kind == "picture":  # 折り返しも数える
+        n_lead = sum(max(1, math.ceil(_width(t) / LEAD_CHARS)) for t in page.lead)
+        max_lead = MAX_PIC_LEAD + ("議論" in page.role)
+    if n_lead > max_lead:
+        out.append((page.line, f"リード文が {n_lead} 行（{max_lead} 行まで）"))
 
     def items(name, its, chars, max_items=MAX_ITEMS, lines=1):
         if len(its) > max_items:
@@ -471,6 +483,14 @@ def density(page):
                 out.append((blk.line, f"カード「{norm(blk.text)}」の中に小見出しがある（{'／'.join(norm(c.text) for c in ss)}）。"
                                       "カードの中は箇条書きだけにする"))
             items(norm(blk.text), _leaves(blk), LINE_CHARS.get(len(blocks), 13))
+    elif kind == "picture":
+        if len(blocks) + len(loose) > MAX_PIC_PARTS:
+            out.append((page.line, f"図解の要素が {len(blocks) + len(loose)} 個（{MAX_PIC_PARTS} 個まで）"))
+        for it in blocks + loose:  # ラベル（「**主体**：工程名」は分けて見る）と、その下の説明
+            for part in re.split(r"(?<=\*\*)[：:]", it.text):
+                items(norm(it.text), [Node(part, it.line)], PIC_CHARS)
+            if it.children:
+                items(norm(it.text), _leaves(it), PIC_CHARS)
     elif kind == "figure":
         pts = [x for b in blocks for x in _leaves(b)] + loose
         if pts:

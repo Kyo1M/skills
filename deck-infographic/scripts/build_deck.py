@@ -199,7 +199,7 @@ def text_box(t, px, sid, k):
 <a:p><a:pPr algn="{algn}">{spc}</a:pPr>{runs}</a:p></p:txBody></p:sp>'''.encode())
 
 
-def group_with_texts(pic, texts, px, first_id, nn):
+def group_with_texts(pic, texts, px, first_id, nn, name="図の案"):
     """図とその上の文字を 1 つのグループにする。グループの中の文字はそのまま直せる"""
     boxes = [text_box(t, px, first_id + k, k + 1) for k, t in enumerate(texts)]
     xs, ys, xe, ye = [], [], [], []
@@ -209,9 +209,10 @@ def group_with_texts(pic, texts, px, first_id, nn):
         x, y, cx, cy = (int(off.get("x")), int(off.get("y")), int(ext.get("cx")), int(ext.get("cy")))
         xs.append(x), ys.append(y), xe.append(x + cx), ye.append(y + cy)
     x0, y0, x1, y1 = min(xs), min(ys), max(xe), max(ye)
-    g = xml(f'''<p:grpSp xmlns:p="{P}" xmlns:a="{A}"><p:nvGrpSpPr><p:cNvPr id="{first_id + len(boxes)}" name="図の案 {nn}（図と文字）"/>
+    g = xml(f'''<p:grpSp xmlns:p="{P}" xmlns:a="{A}"><p:nvGrpSpPr><p:cNvPr id="{first_id + len(boxes)}" name=""/>
 <p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="{x0}" y="{y0}"/><a:ext cx="{x1 - x0}" cy="{y1 - y0}"/>
 <a:chOff x="{x0}" y="{y0}"/><a:chExt cx="{x1 - x0}" cy="{y1 - y0}"/></a:xfrm></p:grpSpPr></p:grpSp>'''.encode())
+    g.find("p:nvGrpSpPr/p:cNvPr", ns).set("name", f"{name} {nn}（図と文字）")
     g.append(pic)
     for b in boxes:
         g.append(b)
@@ -375,16 +376,17 @@ def build(a):
                      Target="../media/" + posixpath.basename(media))
         ids = [int(e.get("id")) for e in s.iter(f"{{{P}}}cNvPr") if (e.get("id") or "").isdigit()]
         pic = xml(f'''<p:pic xmlns:p="{P}" xmlns:a="{A}" xmlns:r="{R}"><p:nvPicPr>
-<p:cNvPr id="{max(ids, default=1) + 1}" name="図の案 {nn}"/>
+<p:cNvPr id="{max(ids, default=1) + 1}" name=""/>
 <p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>
 <p:blipFill><a:blip r:embed="{fig_rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>
 <p:spPr><a:xfrm><a:off x="{round(meta['x'] * px)}" y="{round(meta['top'] * px)}"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>
 <a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'''.encode())
-        pic.find("p:nvPicPr/p:cNvPr", ns).set("descr", f"{meta.get('title') or ''}図の案（元p.{n}）")
+        pic.find("p:nvPicPr/p:cNvPr", ns).set("name", f"{a.name} {nn}")
+        pic.find("p:nvPicPr/p:cNvPr", ns).set("descr", f"{meta.get('title') or ''}{a.name}" + (f"（元p.{n}）" if a.name == "図の案" else ""))
         texts = meta.get("texts") or []
         if a.text == "pptx" and texts:
             # 図の中の文字を pptx の文字にし、図と 1 つのグループにまとめる（図を動かすと文字も動く）
-            pic = group_with_texts(pic, texts, px, max(ids, default=1) + 2, nn)
+            pic = group_with_texts(pic, texts, px, max(ids, default=1) + 2, nn, a.name)
         ext_lst = tree.find("p:extLst", ns)
         if ext_lst is not None:
             ext_lst.addprevious(pic)   # extLst は図形の並びの最後に置く決まり
@@ -485,6 +487,8 @@ def main():
     ap.add_argument("--tag", default="fig", help="足すパーツの名前に入れる印（版の名前など。英数字）")
     ap.add_argument("--label", default="前のページの差し替え候補",
                     help="フッターのページ番号の枠に入れる文字（{page} で元の pptx での並び順を入れられる）")
+    ap.add_argument("--name", default="図の案",
+                    help="貼る図の図形名と代替テキスト。提案資料で図を本文にするときは「図解」にする")
     ap.add_argument("--report", help="組み立ての記録 JSON（既定は --meta の build-report.json）")
     ap.add_argument("--body-top", type=float, default=240, help="外す本文の図形の上端の下限（px）")
     ap.add_argument("--body-bottom", type=float, default=990, help="外す本文の図形の上端の上限（px。フッターより上）")

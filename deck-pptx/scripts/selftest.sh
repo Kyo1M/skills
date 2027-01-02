@@ -19,6 +19,13 @@ command -v soffice >/dev/null || [ -x /Applications/LibreOffice.app/Contents/Mac
 cd "$SK/references"
 run ../scripts/outline.py --check example-outline.md >/dev/null || ng "構成 md の読み取り"
 ok "構成 md を読めた"
+printf '#### S1 全体像\n- **リード文**:\n  - 1行目\n  - 2行目\n  - 3行目\n- **ボディ**:\n  - **土台**\n    - 図の中に置くには長すぎる説明の文をここに書いておく\n- **図版指示**: 図解（層：下＝土台、上＝作業）\n' >"$tmp/pic.md"
+run ../scripts/outline.py --check "$tmp/pic.md" >"$tmp/pic.txt" || ng "図解のページの分量の点検"
+grep -q "リード文が 3 行（2 行まで）" "$tmp/pic.txt" && grep -q "1 行は 18 字" "$tmp/pic.txt" || { cat "$tmp/pic.txt"; ng "図解のページの分量の上限が出ない"; }
+# 図の案を並べるページ（定例など）は、表・カードの型の上限で点検する（図の案の形の名前に引かれない）
+printf '#### S1 ロードマップ\n- **リード文**: 1行目\n- **ボディ**:\n  - **今期**\n    - 列が二つのカードなら二十八字まで書ける説明の文\n  - **来期**\n    - 説明\n- **図版指示**: カードの列。図の案：循環とマトリクスの図解\n' >"$tmp/alt.md"
+run ../scripts/outline.py --check "$tmp/alt.md" | grep -q "分量 0 件" || ng "図の案を並べるページの分量の点検"
+ok "図解のページと、図の案を並べるページの分量の上限を点検できた"
 printf '#### S1 回答の質をそろえる難しさ\n- **kicker**: 経験を力につなげる\n- **リード文**: 負担が増えていると考えています。\n- **ボディ**:\n  - 手順が部署に説明されている\n' >"$tmp/ai.md"
 run ../scripts/check_ai_like.py "$tmp/ai.md" >"$tmp/ai.txt" || ng "AI っぽい文の候補（構成 md）"
 for w in '  S1  回答の質をそろえる難しさ' '[つなげ]' '[と考えています]' '[されてい]'; do grep -qF -- "$w" "$tmp/ai.txt" || ng "AI っぽい文の候補が出ない: $w"; done
@@ -114,13 +121,51 @@ if [ -d "$IG" ]; then
   run "$IG/scripts/build_deck.py" "$tmp/unbranded.pptx" "$tmp/ig/out.pptx" --figures "$tmp/ig/inputs" --meta "$tmp/ig/source" \
     --body-top 380 --lead-y 255 270 --title-y 100 110 --footer-name "" >/dev/null || ng "図の案の組み立て"
   run ../scripts/check_package.py "$tmp/ig/out.pptx" >/dev/null || ng "図の案のパッケージ"
+  # 定例など: 元のページを残し、直後に図の案が並ぶ
+  uv run -q --with python-pptx python - "$tmp/unbranded.pptx" "$tmp/ig/out.pptx" <<'PY' || ng "元のページと図の案の並び"
+import sys
+from pptx import Presentation
+a, b = ([[sh.name for sh in s.shapes] for s in Presentation(p).slides] for p in sys.argv[1:])
+assert len(b) == len(a) + 1 and b[:8] == a[:8] and b[9:] == a[8:], "元のページが変わった"
+assert any(n.startswith("図の案") for n in b[8]), "元のページの直後に図の案が無い"
+PY
   texts="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["figures"][0]["editableTexts"])' "$tmp/ig/source/build-report.json")"
   [ "$texts" -gt 0 ] || ng "図の文字が pptx の文字になっていない"
   multi="$(python3 -c 'import json,sys; print(sum(1 for t in json.load(open(sys.argv[1]))["texts"] if len(t.get("lines") or []) > 1))' "$tmp/ig/source/fig01_cycle.json")"
   [ "$multi" -gt 0 ] || ng "lines() で描いた複数行が 1 つのテキストボックスになっていない"
+  # 提案資料の図解のページ: S8 の文言で描いた図に差し替え、元のページを外して、構成 md と照合する（deck-infographic の手順）
+  mkdir -p "$tmp/pic/source" "$tmp/pic/inputs"
+  cp "$IG/scripts/figlib.py" "$tmp/pic/source/"
+  cat >"$tmp/pic/source/fig01_cycle.py" <<'PY'
+from figlib import *
+C, R, out = (960, 690), 170, []
+for deg, label, dy in ((270, "計画する", -58), (0, "実行する", 76), (90, "確認する", 76), (180, "改善する", 76)):
+    x, y = pt(C, R, deg)
+    out += [soft(x, y, 46, "folder"), text(x, y + dy, label, 26, INK, 600, "middle"), f'<path d="{arc(C, R, deg + 25, deg + 62)}" {SOLID}/>']
+write(out + [text(*C, "使われ方と回答の質", 24, BLUE, 600, "middle")], page=8, top=380)
+PY
+  "$IG/scripts/render.sh" "$tmp/pic/source/fig01_cycle.py" "$tmp/pic/inputs/01-cycle.png" >/dev/null || ng "図解の図の書き出し"
+  run "$IG/scripts/build_deck.py" "$tmp/unbranded.pptx" "$tmp/pic/body.pptx" --figures "$tmp/pic/inputs" --meta "$tmp/pic/source" \
+    --body-top 380 --lead-y 255 270 --title-y 100 110 --footer-name "" --name 図解 >/dev/null || ng "図解のページの組み立て"
+  uv run -q --with python-pptx --with lxml --with Pillow --with budoux python - "$SK/scripts" "$tmp/pic" <<'PY' || ng "図を本文にしたページの組み立て"
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import template as T
+d, FIG_PAGES = sys.argv[2], [8]
+done = sorted(f["sourcePage"] for f in json.load(open(d + "/source/build-report.json"))["figures"])
+assert done == FIG_PAGES, done
+prs = T.open_deck(d + "/body.pptx")
+slides = list(prs.slides)
+for i, n in enumerate(FIG_PAGES):
+    T.delete_slide(prs, slides[n - 1 + i])
+T.finalize(prs, d + "/final.pptx", title="selftest")
+assert any(sh.name.startswith("図解") for sh in list(T.open_deck(d + "/final.pptx").slides)[7].shapes), "図のグループ"
+PY
+  run ../scripts/check_text.py example-outline.md "$tmp/pic/final.pptx" >/dev/null || { run ../scripts/check_text.py example-outline.md "$tmp/pic/final.pptx"; ng "図を本文にしたページの文言の照合"; }
+  run ../scripts/check_package.py "$tmp/pic/final.pptx" >/dev/null || ng "図を本文にしたページのパッケージ"
   printf 'from figlib import *\nwrite([text(600, 300, "外", 24)], page=1, top=380)\n' > "$tmp/ig/source/fig09_out.py"
   ! (cd "$tmp/ig/source" && python3 fig09_out.py x.html) >/dev/null 2>&1 || ng "本文の範囲の外の文字で止まらない"
-  ok "インフォグラフィック案: 図の文字を $texts 個のテキストボックスにした（複数行のまとまり $multi 個）。範囲の外の文字で止まる"
+  ok "インフォグラフィック案: 図の文字を $texts 個のテキストボックスにした（複数行のまとまり $multi 個）。範囲の外の文字で止まる。元のページを外して図を本文にし、構成 md と照合できる"
 else
   echo "--  deck-infographic が見つからないので、インフォグラフィック案の確認は飛ばした"
 fi

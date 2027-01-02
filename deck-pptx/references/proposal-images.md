@@ -16,7 +16,7 @@
 - **調子**：写真調。濃紺の地に青い光を基本にし、暖色の光を差し色にする。題材は資料のテーマに合う光景にする
 - **入れないもの**：キャラクター、実在の作品・人物・会場・ロゴに似たもの、顔が分かる人物
 - **文字**：画像の中に文字を入れず、すべて pptx のテキストにする。画像の上の文字とロゴは白にし、暗い幕を重ねて読めるようにする
-- **画像を置かないページ**：数字と図を大きくして主役にする
+- **画像を置かないページ**：表紙の次の「私たちが目指すこと」も含め、数字と図を大きくして主役にする
 
 ## 画像の用意
 
@@ -89,7 +89,7 @@ def white_number(s):
         rpr.insert(0, fill)
 ```
 
-ページごとの使い方（`IMG` は素材のフォルダ。テーマとまとめは、リード文の 1 行目にテーマの 1 文、2 行目に補う文を書いておく。1 文は 28 字ほどまでにすると、どちらも 2 行に収まる）:
+ページごとの使い方（ID は例で、S2 は画像を置かない「私たちが目指すこと」。自分の構成 md の ID に直す。`IMG` は素材のフォルダ。テーマとまとめは、リード文の 1 行目にテーマの 1 文、2 行目に補う文を書いておく。1 文は 28 字ほどまでにすると、どちらも 2 行に収まる）:
 
 ```python
 MINCHO = "+mj-lt"
@@ -105,7 +105,7 @@ back_image(s, IMG / "cover.jpg", "画像の説明")
 white_number(s)
 
 # テーマ（題は小さく、1 文を大きく）
-p = pages["S2"]
+p = pages["S3"]
 theme, *rest = p.lead
 theme = P.plain(theme)   # 太字の記法を外す
 s = T.new_slide(prs, "03")
@@ -119,7 +119,7 @@ back_image(s, IMG / "theme.jpg", "画像の説明", clear=100)
 white_number(s)
 
 # 背景の最初のページ（帯の上に題。本文は body_area(s) から下に、いつもの部品で置く）
-p = pages["S3"]
+p = pages["S4"]
 s = T.new_slide(prs, "03")
 white(s, 0, [p.title], size="title", font=MINCHO)
 P.move(T.frame_shape(s, 1), x=96, y=352, w=1728, h=90)
@@ -127,7 +127,7 @@ T.set_lead(s, p.lead)   # 枠を動かした後に入れると、body_area(s) �
 back_image(s, IMG / "band.jpg", "画像の説明", h=320)
 
 # まとめ（帯の上に小さい題とテーマの 1 文。補う文をリード文の枠に入れる。本文は body_area(s) に表か箇条書きで置く）
-p = pages["S4"]
+p = pages["S9"]
 theme, *rest = p.lead
 s = T.new_slide(prs, "03")
 P.move(white(s, 0, [p.title], size=34, font=MINCHO), x=96, y=44, w=1500, h=54)
